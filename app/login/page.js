@@ -1,73 +1,13 @@
 'use client';
+
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { ArrowRight, GitBranch, ShieldCheck } from 'lucide-react';
 import Logo from '@/components/Logo';
 
 export default function LoginPage() {
   const [error, setError] = useState('');
+  useEffect(() => { setError(new URLSearchParams(window.location.search).get('error') || ''); }, []);
 
-  useEffect(() => {
-    setError(new URLSearchParams(window.location.search).get('error') || '');
-  }, []);
-
-  return (
-    <div
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'var(--bg)',
-        padding: 20,
-      }}
-    >
-      <div
-        className="card"
-        style={{
-          width: '100%',
-          maxWidth: 400,
-          padding: 32,
-          borderRadius: 16,
-          background: 'var(--surface)',
-          border: '1px solid var(--border)',
-          boxShadow: '0 20px 40px rgba(0,0,0,0.3)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 20,
-        }}
-      >
-        <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-          <div style={{ marginBottom: 12 }}>
-            <Logo size="lg" />
-          </div>
-          <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 4 }}>
-            Sign in with GitHub to access the REXILLAR workspace.
-          </p>
-        </div>
-
-        {error && (
-          <div
-            style={{
-              padding: '10px 14px',
-              borderRadius: 8,
-              background: 'var(--red-bg)',
-              color: 'var(--red)',
-              fontSize: 13,
-              fontWeight: 600,
-              textAlign: 'center',
-            }}
-          >
-            {error}
-          </div>
-        )}
-
-        <a href="/api/auth/github/start" className="btn btn-primary" style={{ padding: '12px', fontSize: 14, fontWeight: 700, justifyContent: 'center', textDecoration: 'none' }}>
-          Continue with GitHub →
-        </a>
-
-        <div style={{ textAlign: 'center', fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.5 }}>
-          Your GitHub account is used only to sign in and identify your REXILLAR workspace access.
-        </div>
-      </div>
-    </div>
-  );
+  return <main className="access-page"><header className="access-header"><Link href="/" aria-label="Rexillar home"><Logo size="md" subtitle={null} /></Link><Link href="/" className="access-back">Back to site</Link></header><section className="access-layout"><div className="access-intro"><p className="site-eyebrow">REXILLAR HQ</p><h1>Access your engineering workspace.</h1><p>Rexillar uses your GitHub identity to confirm workspace access and connect you to the organization&apos;s selected repositories.</p><dl><div><GitBranch size={16} /><dt>GitHub-connected</dt><dd>Repository activity remains the source of truth.</dd></div><div><ShieldCheck size={16} /><dt>Scoped access</dt><dd>Workspace access is checked server-side for every session.</dd></div></dl></div><div className="access-panel"><div><p className="site-eyebrow">SIGN IN</p><h2>Continue to Rexillar HQ</h2><p>Use the GitHub account associated with your Rexillar workspace membership.</p></div>{error && <div className="access-error" role="alert">{error}</div>}<a href="/api/auth/github/start" className="access-github">Continue with GitHub <ArrowRight size={16} /></a><small>GitHub is used for identity and workspace authorization. Rexillar does not receive your GitHub password.</small></div></section><footer className="access-footer"><span>Engineering operations infrastructure.</span><div><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></div></footer></main>;
 }

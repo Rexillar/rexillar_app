@@ -1,0 +1,17 @@
+'use client';
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { Filter, RefreshCw } from 'lucide-react';
+import AppShell from '@/components/AppShell';
+
+export default function HqQueueView({ kind }) {
+  const isRelease = kind === 'pull'; const [records, setRecords] = useState([]); const [repos, setRepos] = useState([]); const [repo, setRepo] = useState(''); const [loading, setLoading] = useState(true); const [error, setError] = useState('');
+  const load = async () => { setLoading(true); try { const query = new URLSearchParams({ kind }); if (repo) query.set('repository', repo); const response = await fetch(`/api/rexillar/triage?${query}`, { credentials: 'include' }); const body = await response.json(); if (!body.success) throw new Error(body.error); setRecords(body.data || []); setRepos([...new Set((body.data || []).map(item => item.repository))]); setError(''); } catch (reason) { setError(reason.message || 'Unable to load queue.'); } finally { setLoading(false); } };
+  useEffect(() => { load(); }, [repo]);
+  const reviewRequested = useMemo(() => records.filter(item => item.requestedReviewers?.length), [records]);
+  return <AppShell><main className="hq-page"><header className="hq-header"><div><div className="section-label">REXILLAR HQ · {isRelease ? 'RELEASE ROOM' : 'TRIAGE ROOM'}</div><h1>{isRelease ? 'Release readiness' : 'Incoming work'}</h1><p>{isRelease ? 'Open pull requests and requested reviews from selected repositories.' : 'Convert incoming GitHub issues into clear, accountable next actions.'}</p></div><div className="hq-actions"><button onClick={load} className="btn btn-secondary btn-sm"><RefreshCw size={14}/> Refresh</button><Link href="/rexillar?view=issues" className="btn btn-primary btn-sm">Open action workflow</Link></div></header>{error && <div className="hq-error" role="alert">{error}</div>}
+    <div className="hq-filterbar"><Filter size={15}/><label>Repository <select value={repo} onChange={e => setRepo(e.target.value)}><option value="">All selected repositories</option>{repos.map(value => <option key={value}>{value}</option>)}</select></label><span>{loading ? 'Loading synchronized records…' : `${records.length} open ${isRelease ? 'pull requests' : 'issues'}`}</span></div>
+    {isRelease && <div className="hq-action-note"><b>Review signal, not merge approval.</b><p>{reviewRequested.length} open pull requests have requested reviewers in the latest sync. Check CI and current GitHub review state before merging.</p></div>}
+    <section className="hq-table" aria-label={isRelease ? 'Open pull requests' : 'Open issue triage queue'}><div className="hq-table-head"><span>Work item</span><span>Repository</span><span>{isRelease ? 'Reviewers' : 'Owner'}</span><span>GitHub state</span></div>{!loading && records.map(item => <a className="hq-table-row" href={item.url} key={item._id} target="_blank" rel="noreferrer"><div><b>#{item.number} · {item.title}</b><small>{item.labels?.length ? item.labels.join(' · ') : item.recommendation?.reason || 'No labels'}</small></div><code>{item.repository}</code><span>{(isRelease ? item.requestedReviewers : item.assignees)?.join(', ') || (isRelease ? 'No review requested' : 'Unassigned')}</span><em>{item.state}</em></a>)}{!loading && !records.length && <p className="hq-empty">No synchronized open {isRelease ? 'pull requests' : 'issues'} match this view.</p>}</section>
+  </main></AppShell>;
+}

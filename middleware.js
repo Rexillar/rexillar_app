@@ -46,6 +46,7 @@ export async function middleware(request) {
     pathname.startsWith('/api/auth') ||
     pathname === '/login' ||
     pathname === '/about' ||
+    pathname === '/demo' ||
     pathname === '/privacy' ||
     pathname === '/terms' ||
     pathname.includes('.')
