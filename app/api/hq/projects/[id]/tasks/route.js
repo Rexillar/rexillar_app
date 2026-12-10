@@ -1,0 +1,26 @@
+import mongoose from 'mongoose';
+import { NextResponse } from 'next/server';
+import dbConnect from '@/lib/mongodb';
+import { memberFor, requireMaintainer, REXILLAR_ORG } from '@/lib/rexillar';
+import { requireSession } from '@/lib/require-session';
+import OrganizationProject from '@/models/OrganizationProject';
+import OrganizationTask from '@/models/OrganizationTask';
+
+const statuses = new Set(['BACKLOG', 'TODO', 'IN_PROGRESS', 'IN_REVIEW', 'BLOCKED', 'DONE', 'CANCELLED']);
+const priorities = new Set(['URGENT', 'HIGH', 'MEDIUM', 'LOW']);
+const validId = value => mongoose.isValidObjectId(value);
+const validGitHubUrl = value => !value || /^https:\/\/github\.com\/Rexillar\//i.test(value);
+
+async function projectFor(id) { return OrganizationProject.findOne({ _id: id, organization: REXILLAR_ORG }).lean(); }
+
+export async function GET(request, { params }) {
+  const { session, response } = await requireSession(request); if (response) return response;
+  if (!validId(params.id)) return NextResponse.json({ success: false, error: 'Project not found.' }, { status: 404 });
+  try { await dbConnect(); const [member, project] = await Promise.all([memberFor(session), projectFor(params.id)]); if (!project) return NextResponse.json({ success: false, error: 'Project not found.' }, { status: 404 }); const tasks = await OrganizationTask.find({ organization: REXILLAR_ORG, projectId: params.id }).sort({ status: 1, priority: 1, updatedAt: -1 }).lean(); return NextResponse.json({ success: true, data: tasks, member: { role: member.role, githubLogin: member.githubLogin } }); } catch (error) { return NextResponse.json({ success: false, error: error.message }, { status: 500 }); }
+}
+
+export async function POST(request, { params }) {
+  const { session, response } = await requireSession(request); if (response) return response;
+  if (!validId(params.id)) return NextResponse.json({ success: false, error: 'Project not found.' }, { status: 404 });
+  try { await dbConnect(); const member = await requireMaintainer(session); const project = await projectFor(params.id); if (!project) return NextResponse.json({ success: false, error: 'Project not found.' }, { status: 404 }); const body = await request.json(); const title = String(body.title || '').trim(); const linkedGitHubUrl = String(body.linkedGitHubUrl || '').trim(); if (!title || title.length > 240) return NextResponse.json({ success: false, error: 'Provide a task title of 240 characters or fewer.' }, { status: 400 }); if (!validGitHubUrl(linkedGitHubUrl)) return NextResponse.json({ success: false, error: 'Link only Rexillar GitHub issues or pull requests.' }, { status: 400 }); const task = await OrganizationTask.create({ organization: REXILLAR_ORG, projectId: project._id, title, description: String(body.description || '').trim(), status: statuses.has(body.status) ? body.status : 'TODO', priority: priorities.has(body.priority) ? body.priority : 'MEDIUM', ownerUserId: session.userId, ownerGithubLogin: member.githubLogin || session.githubLogin || '', linkedGitHubUrl, dueDate: body.dueDate ? new Date(body.dueDate) : null }); return NextResponse.json({ success: true, data: task }, { status: 201 }); } catch (error) { return NextResponse.json({ success: false, error: error.message }, { status: 500 }); }
+}

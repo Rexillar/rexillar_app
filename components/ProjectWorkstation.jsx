@@ -1,0 +1,16 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { ArrowLeft, ExternalLink, RefreshCw } from 'lucide-react';
+import AppShell from '@/components/AppShell';
+import ProjectTaskPanel from '@/components/ProjectTaskPanel';
+
+const labels = { PROPOSED: 'Proposed', PLANNED: 'Planned', ACTIVE: 'Active', ON_HOLD: 'On hold', COMPLETED: 'Completed', ARCHIVED: 'Archived', ON_TRACK: 'On track', AT_RISK: 'At risk', BLOCKED: 'Blocked', UNKNOWN: 'Unknown' };
+
+export default function ProjectWorkstation({ projectId }) {
+  const [project, setProject] = useState(null); const [error, setError] = useState(''); const [loading, setLoading] = useState(true);
+  async function load() { setLoading(true); try { const response = await fetch(`/api/hq/projects/${projectId}`, { credentials: 'include' }); const result = await response.json(); if (!result.success) throw new Error(result.error || 'Could not load project.'); setProject(result.data); setError(''); } catch (reason) { setError(reason.message || 'Could not load project.'); } finally { setLoading(false); } }
+  useEffect(() => { load(); }, [projectId]);
+  return <AppShell><main className="page-container workstation-page"><Link href="/hq/projects" className="workstation-back"><ArrowLeft size={14} /> Projects</Link>{error && <div role="alert" className="hq-error">{error}</div>}{loading && <p className="text-muted">Loading project workspace…</p>}{project && <><header className="workstation-header"><div><p className="site-eyebrow">{project.identifier} · ORGANIZATION PROJECT</p><h1>{project.name}</h1><p>{project.description || 'No project objective has been recorded yet.'}</p></div><button type="button" className="btn btn-secondary btn-sm" onClick={load}><RefreshCw size={14} /> Refresh</button></header><section className="workstation-status"><div><span>Status</span><strong>{labels[project.status]}</strong></div><div><span>Health</span><strong>{labels[project.health]}</strong></div><div><span>Owner</span><strong>{project.ownerGithubLogin ? `@${project.ownerGithubLogin}` : 'Unassigned'}</strong></div><div><span>Target date</span><strong>{project.targetDate ? new Date(project.targetDate).toLocaleDateString() : 'Not set'}</strong></div></section><section className="workstation-grid"><article><p className="site-eyebrow">REPOSITORIES</p><h2>Linked engineering context</h2>{project.repositoryNames?.length ? <ul className="workstation-repositories">{project.repositoryNames.map(repository => <li key={repository}><span>{repository}</span><a href={`https://github.com/Rexillar/${repository}`} target="_blank" rel="noreferrer">Open GitHub <ExternalLink size={13} /></a></li>)}</ul> : <p className="text-muted">No selected repositories are linked to this project yet.</p>}</article><article><p className="site-eyebrow">COLLABORATION</p><h2>Operational context</h2><p className="text-secondary">Use a dedicated internal room for decisions and handoffs while GitHub remains the source of truth for repository activity.</p><Link className="hq-workstream-link" href="/hq/room/maintainers">Open maintainers room →</Link></article></section><ProjectTaskPanel projectId={project._id} /></>}</main></AppShell>;
+}

@@ -43,6 +43,7 @@ const NAV_SECTIONS = [
     label: 'REXILLAR',
     items: [
       { href: '/hq', label: 'HQ', icon: 'home' },
+      { href: '/hq/projects', label: 'Projects', icon: 'projects' },
       { href: '/rexillar?view=my-work', label: 'My Work', icon: 'projects' },
       { href: '/rexillar?view=issues', label: 'Issues & PRs', icon: 'projects' },
       { href: '/team', label: 'Workstream', icon: 'meetings' },
