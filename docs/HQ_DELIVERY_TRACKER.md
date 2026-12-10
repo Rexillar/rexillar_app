@@ -8,7 +8,10 @@ The target architecture is deliberately being delivered as connected vertical sl
 
 | Area | State | Evidence |
 | --- | --- | --- |
-| Public product entry and deterministic demo | Implemented | `/`, `/demo`, `ProductPreview` |
+| Public product entry and interactive demo | Implemented | `/`, `/demo`, `DemoWorkspace`, local fixtures |
+| Authenticated responsive shell | Implemented foundation | `AppShell`, grouped desktop navigation, mobile navigation, URL-driven work views. Signed-in viewport verification pending. |
+| Retire OPS entry points | Implemented | Calendar and legacy task screens removed, legacy page redirects and API boundary in middleware. |
+| Rexillar Personal | Implemented foundation | Owner-scoped private task creation, task status updates, and note creation. Signed-in persistence verification pending. |
 | GitHub OAuth identity | Implemented, configuration-dependent | `/api/auth/github/start`, callback, session middleware |
 | Workspace role bootstrap | Implemented | `WorkspaceMember`, `REXILLAR_ADMIN_EMAILS` |
 | GitHub record cache | Implemented, token-dependent | sync and triage APIs, `GitHubRecord` |
@@ -16,10 +19,13 @@ The target architecture is deliberately being delivered as connected vertical sl
 | Room-scoped Workstream | Implemented | `/team`, `/hq/room/[room]`, `TeamMessage.channel` |
 | Organization project portfolio | Implemented foundation | `OrganizationProject`, `/api/hq/projects`, `/hq/projects` |
 | Project workstation overview | Implemented foundation | `/hq/projects/[id]` |
-| Internal project tasks | Implemented foundation | Project-scoped API and workstation table |
-| Board, cycles, milestones | Not yet implemented | Next vertical slices |
-| GitHub App installation-token minting and diagnostics | Not yet implemented | Current code uses server token |
-| Documents, decisions, inbox, releases, CI, incidents, analytics | Not yet implemented | Future slices |
+| Internal project tasks | Implemented foundation | Project-scoped API, slide-over detail drawer, optimistic status/priority updates |
+| Project Kanban board | Implemented foundation | `/hq/projects/[id]/board`, 6 status columns, optimistic status moves |
+| Integration diagnostics | Implemented foundation | `/hq/diagnostics`, `/api/hq/integration/diagnostics`, public org repo discovery |
+| Engineering decisions | Implemented foundation | `OrganizationDecision`, `/api/hq/decisions`, `/hq/decisions` |
+| Cycles, milestones | Not yet implemented | Next vertical slices |
+| GitHub App installation-token minting | Not yet implemented | Current code uses server token + public read fallback |
+| Documents, inbox, releases, CI, incidents, analytics | Not yet implemented | Future slices |
 | Automated test suite / ESLint configuration | Not yet implemented | Build is currently the validation gate |
 
 ## Delivered project workflow
@@ -28,7 +34,7 @@ The target architecture is deliberately being delivered as connected vertical sl
 2. An `ADMIN` or `MAINTAINER` creates an internal organization project with an identifier and objective.
 3. The API permits links only to repository names explicitly selected in `WorkspaceIntegration`.
 4. The project appears in the portfolio and opens a project-scoped workspace.
-5. The workspace exposes the linked repositories and current project metadata; it creates no fake tasks or GitHub records.
+5. The workspace exposes linked repositories and project metadata. Maintainers can create internal tasks. The task API supports status changes.
 
 ## Next slices, in order
 

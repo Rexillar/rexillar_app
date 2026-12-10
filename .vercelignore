@@ -4,6 +4,11 @@ node_modules
 .next-*
 .gradle-build
 android/.kotlin
+android/.gradle
+android/build
+android/app/build
+android/app/src/main/assets/public
+android/capacitor-cordova-android-plugins
 
 # Local configuration and credentials
 .env
@@ -13,6 +18,7 @@ client_secret_*.json
 *.pem
 *.key
 *.secret
+android/local.properties
 
 # Local tooling, VCS metadata, and binary artifacts
 .git

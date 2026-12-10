@@ -1,0 +1,38 @@
+name: Rexillar HQ CI
+
+on:
+  push:
+    branches: [main, 'codex/**']
+  pull_request:
+    branches: [main]
+
+jobs:
+  quality-gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Vitest unit and security tests
+        run: npm test
+
+      - name: Build Next.js production bundle
+        env:
+          NODE_OPTIONS: '--max-old-space-size=4096'
+          SESSION_SECRET: 'ci-placeholder-session-secret-32chars'
+        run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E and axe-core checks
+        env:
+          SESSION_SECRET: 'ci-placeholder-session-secret-32chars'
+        run: npx playwright test
