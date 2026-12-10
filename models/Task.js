@@ -8,6 +8,14 @@ const TaskSchema = new mongoose.Schema({
   priority: { type: String, enum: ['P0', 'P1', 'P2', 'P3'], default: 'P1' },
   starred: { type: Boolean, default: false },
   deadline: { type: Date },
+  // A work session is intentionally separate from a real deadline. Moving a
+  // session must never silently move the commitment it supports.
+  scheduledFor: { type: Date, default: null, index: true },
+  todayPriority: { type: Number, min: 1, max: 3, default: null },
+  inbox: { type: Boolean, default: true, index: true },
+  workspaceLink: { type: String, default: '' },
+  // A client-generated capture key makes retried widget creates idempotent.
+  captureId: { type: String, default: null },
   estimatedDuration: { type: Number, default: 30 }, // minutes
   energyLevel: { type: String, enum: ['LOW', 'MEDIUM', 'HIGH'], default: 'MEDIUM' },
   status: { type: String, enum: ['TODO', 'IN_PROGRESS', 'BLOCKED', 'DONE', 'CANCELLED'], default: 'TODO' },
@@ -25,5 +33,7 @@ const TaskSchema = new mongoose.Schema({
   notificationIds: [{ type: Number, default: [] }],
   deletedAt: { type: Date, default: null },
 }, { timestamps: true });
+
+TaskSchema.index({ userId: 1, captureId: 1 }, { unique: true, sparse: true });
 
 export default mongoose.models.Task || mongoose.model('Task', TaskSchema);

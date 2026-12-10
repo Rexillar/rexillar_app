@@ -8,7 +8,7 @@ import Note from '@/models/Note';
 import Decision from '@/models/Decision';
 import GateSubject from '@/models/GateSubject';
 import CollegeSubject from '@/models/CollegeSubject';
-import anyriseResearch from '@/models/anyriseResearch';
+import anyriseResearch from '@/models/ForgeResearch';
 import Book from '@/models/Book';
 import Competitor from '@/models/Competitor';
 import GSoCSkill from '@/models/GSoCSkill';

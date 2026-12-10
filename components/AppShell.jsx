@@ -40,67 +40,27 @@ function Icon({ name, size = 20 }) {
 // ── Nav Config ───────────────────────────────────────────────────────
 const NAV_SECTIONS = [
   {
-    label: 'Dashboard',
+    label: 'REXILLAR',
     items: [
-      { href: '/', label: 'Home', icon: 'home' },
-      { href: '/today', label: 'Today', icon: 'today' },
-      { href: '/calendar', label: 'Calendar', icon: 'calendar' },
-      { href: '/account', label: 'Account', icon: 'account' },
-    ]
-  },
-  {
-    label: 'Work',
-    items: [
-      { href: '/tasks', label: 'Tasks', icon: 'tasks' },
-      { href: '/meetings', label: 'Meetings', icon: 'meetings' },
-      { href: '/people', label: 'People', icon: 'people' },
-      { href: '/projects', label: 'Projects', icon: 'projects' },
-    ]
-  },
-  {
-    label: 'GSoC 2027',
-    items: [
-      { href: '/gsoc', label: 'GSoC Tracker', icon: 'gsoc' },
-    ]
-  },
-  {
-    label: 'Academic',
-    items: [
-      { href: '/gate', label: 'GATE 2027', icon: 'gate' },
-      { href: '/college', label: 'College', icon: 'college' },
-    ]
-  },
-  {
-    label: 'Startup',
-    items: [
-      { href: '/anyrise', label: 'anyrise', icon: 'anyrise' },
-    ]
-  },
-  {
-    label: 'Growth',
-    items: [
-      { href: '/learning', label: 'Learning', icon: 'learning' },
-      { href: '/books', label: 'Books', icon: 'books' },
-      { href: '/life', label: 'Life', icon: 'life' },
-      { href: '/reviews', label: 'Reviews', icon: 'reviews' },
+      { href: '/rexillar?view=my-work', label: 'My Work', icon: 'projects' },
+      { href: '/rexillar?view=issues', label: 'Issues & PRs', icon: 'projects' },
+      { href: '/team', label: 'Workstream', icon: 'meetings' },
+      { href: '/personal', label: 'Personal', icon: 'tasks' },
+      { href: '/account', label: 'Settings', icon: 'account' },
     ]
   },
 ];
 
 const BOTTOM_NAV = [
-  { href: '/today', label: 'Today', icon: 'today' },
-  { href: '/tasks', label: 'Tasks', icon: 'tasks' },
-  { href: '/projects', label: 'Projects', icon: 'projects' },
+  { href: '/rexillar?view=my-work', label: 'My Work', icon: 'projects' },
+  { href: '/rexillar?view=issues', label: 'Issues', icon: 'projects' },
+  { href: '/team', label: 'Workstream', icon: 'meetings' },
+  { href: '/personal', label: 'Personal', icon: 'tasks' },
 ];
 
 const QUICK_ACTIONS = [
-  { label: 'Task', icon: '✓', color: '#f2f2ef', href: '/tasks?add=1' },
-  { label: 'Meeting', icon: '👥', color: '#eff6ff', href: '/meetings?add=1' },
-  { label: 'Note', icon: '📝', color: '#f0fdf4', href: '/learning?add=note' },
-  { label: 'Person', icon: '👤', color: '#f5f3ff', href: '/people?add=1' },
-  { label: 'Deadline', icon: '🔴', color: '#fef2f2', href: '/tasks?add=deadline' },
-  { label: 'Decision', icon: '⚡', color: '#fff7ed', href: '/reviews?add=decision' },
-  { label: 'Follow-up', icon: '↩', color: '#fefce8', href: '/people?add=followup' },
+  { label: 'Personal task', icon: 'tasks', color: 'var(--accent-bg)', href: '/tasks?add=1' },
+  { label: 'Private note', icon: 'reviews', color: 'var(--surface-2)', href: '/personal' },
 ];
 
 // ── Global Search ───────────────────────────────────────────────────
@@ -131,22 +91,7 @@ function GlobalSearch() {
   }, []);
 
   const TYPE_ROUTES = {
-    task: '/tasks',
-    person: '/people',
-    meeting: '/meetings',
-    gate_topic: '/gate',
-    college_subject: '/college',
-    project: '/projects',
-    book: '/books',
-    learning_note: '/learning',
-    habit: '/life',
-    weekly_review: '/reviews',
-    gsoc_skill: '/gsoc/skills',
-    gsoc_project: '/gsoc/projects',
-    gsoc_organization: '/gsoc/organizations',
-    gsoc_contribution: '/gsoc/contributions',
-    gsoc_experiment: '/gsoc/experiments',
-    gsoc_proposal: '/gsoc/proposals',
+    task: '/personal',
   };
 
   const openResult = (result) => {
@@ -277,43 +222,20 @@ export default function AppShell({ children, overdueBadge = 0 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [showReminders, setShowReminders] = useState(false);
-  const [theme, setTheme] = useState('dark');
-
   useEffect(() => {
-    const saved = localStorage.getItem('ops_theme') || 'dark';
-    setTheme(saved);
-    document.documentElement.setAttribute('data-theme', saved);
-  }, []);
-
-  // Sync theme on every route change to prevent theme loss during navigation
-  useEffect(() => {
-    const saved = localStorage.getItem('ops_theme') || 'dark';
-    document.documentElement.setAttribute('data-theme', saved);
+    // REXILLAR has one high-contrast graphite theme. Clear older light-mode
+    // preferences so lime is never rendered against white surfaces.
+    localStorage.removeItem('ops_theme');
+    document.documentElement.setAttribute('data-theme', 'dark');
   }, [pathname]);
-
-  const toggleTheme = () => {
-    const nextTheme = theme === 'dark' ? 'light' : 'dark';
-    setTheme(nextTheme);
-    localStorage.setItem('ops_theme', nextTheme);
-    document.documentElement.setAttribute('data-theme', nextTheme);
-  };
 
   const isActive = (href) => href === '/' ? pathname === '/' : pathname.startsWith(href);
 
   const MORE_ITEMS = [
-    { href: '/', label: 'Home', icon: 'home', emoji: '🏠' },
-    { href: '/calendar', label: 'Calendar', icon: 'calendar', emoji: '📅' },
-    { href: '/meetings', label: 'Meetings', icon: 'meetings', emoji: '👥' },
-    { href: '/people', label: 'People', icon: 'people', emoji: '👤' },
-    { href: '/gsoc', label: 'GSoC Tracker', icon: 'gsoc', emoji: '🎯' },
-    { href: '/anyrise', label: 'anyrise', icon: 'anyrise', emoji: '⚡' },
-    { href: '/gate', label: 'GATE 2027', icon: 'gate', emoji: '🎓' },
-    { href: '/college', label: 'College', icon: 'college', emoji: '🏫' },
-    { href: '/learning', label: 'Learning', icon: 'learning', emoji: '📖' },
-    { href: '/books', label: 'Books', icon: 'books', emoji: '📚' },
-    { href: '/life', label: 'Life', icon: 'life', emoji: '❤️' },
-    { href: '/reviews', label: 'Reviews', icon: 'reviews', emoji: '📋' },
-    { href: '/account', label: 'Account', icon: 'account', emoji: '👤' },
+    { href: '/rexillar?view=issues', label: 'Issues & PRs', icon: 'projects' },
+    { href: '/team', label: 'Workstream', icon: 'meetings' },
+    { href: '/personal', label: 'Personal', icon: 'tasks' },
+    { href: '/account', label: 'Account', icon: 'account' },
   ];
 
   return (
@@ -325,24 +247,6 @@ export default function AppShell({ children, overdueBadge = 0 }) {
             <Link href="/" style={{ textDecoration: 'none' }}>
               <Logo size="md" />
             </Link>
-            <button
-              onClick={toggleTheme}
-              style={{
-                background: 'var(--surface-2)',
-                border: '1px solid var(--border)',
-                borderRadius: 8,
-                width: 30,
-                height: 30,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: 'var(--text)',
-                cursor: 'pointer',
-              }}
-              title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
-            >
-              <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={15} />
-            </button>
           </div>
           <div style={{ marginTop: 12 }}>
             <GlobalSearch />
@@ -389,13 +293,6 @@ export default function AppShell({ children, overdueBadge = 0 }) {
             <Icon name="bell" size={13} /> Alerts
           </button>
           <button
-            onClick={toggleTheme}
-            className="sidebar-bottom-btn"
-            title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
-          >
-            <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={13} />
-          </button>
-          <button
             onClick={async () => {
               await clearTasksWidget();
               await fetch('/api/auth/logout', { method: 'POST' });
@@ -405,7 +302,7 @@ export default function AppShell({ children, overdueBadge = 0 }) {
             className="sidebar-bottom-btn"
             title="Lock / Logout"
           >
-            🔒
+            Log out
           </button>
         </div>
       </nav>
@@ -434,7 +331,7 @@ export default function AppShell({ children, overdueBadge = 0 }) {
                 className="quick-menu-item"
                 onClick={() => setMenuOpen(false)}
               >
-                <span className="quick-menu-icon" style={{ background: action.color }}>{action.icon}</span>
+                <span className="quick-menu-icon" style={{ background: action.color }}><Icon name={action.icon} size={16} /></span>
                 {action.label}
               </Link>
             ))}
@@ -487,25 +384,6 @@ export default function AppShell({ children, overdueBadge = 0 }) {
               <span style={{ fontSize: 16, fontWeight: 800, color: 'var(--text)' }}>More & Preferences</span>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <button
-                  onClick={toggleTheme}
-                  style={{
-                    background: 'var(--surface-2)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 20,
-                    padding: '6px 12px',
-                    fontSize: 12,
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    color: 'var(--text)',
-                  }}
-                >
-                  <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={14} />
-                  <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
-                </button>
-                <button
                   onClick={() => setMoreMenuOpen(false)}
                   style={{ background: 'var(--surface-2)', border: 'none', borderRadius: 20, width: 32, height: 32, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text)' }}
                 >
@@ -533,7 +411,7 @@ export default function AppShell({ children, overdueBadge = 0 }) {
                     transition: 'all 0.15s ease',
                   }}
                 >
-                  <span style={{ fontSize: 22 }}>{item.emoji}</span>
+                  <span style={{ display: 'grid', placeItems: 'center', height: 22 }}><Icon name={item.icon} size={20} /></span>
                   <span style={{ fontSize: 10, fontWeight: 700, textAlign: 'center', lineHeight: 1.2 }}>{item.label}</span>
                 </Link>
               ))}

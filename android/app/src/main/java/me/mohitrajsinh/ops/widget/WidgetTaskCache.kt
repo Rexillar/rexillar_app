@@ -24,9 +24,9 @@ object WidgetTaskCache {
   fun availableLists(context: Context): List<WidgetListFilter> {
     val tasks = tasks(context)
     val lists = mutableListOf(
+      WidgetListFilter("today", "Today"),
       WidgetListFilter("all", "My Tasks"),
       WidgetListFilter("starred", "Starred"),
-      WidgetListFilter("today", "Today"),
     )
     tasks.map { it.projectId.trim() }.filter { it.isNotEmpty() }.distinct().sorted().forEach {
       lists += WidgetListFilter("project:$it", it)

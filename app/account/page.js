@@ -1,62 +1,27 @@
 'use client';
+
 import { useCallback, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import AppShell from '@/components/AppShell';
 import { clearTasksWidget } from '@/lib/tasks-widget';
 
-function AccountAvatar({ name }) {
-  const initials = (name || 'O').split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase();
-  return <div style={{ width: 48, height: 48, borderRadius: 16, display: 'grid', placeItems: 'center', background: 'linear-gradient(135deg, var(--purple), #7c3aed)', color: '#fff', fontWeight: 900, letterSpacing: 0.5 }}>{initials}</div>;
-}
-
-export default function AccountPage() {
-  const [profile, setProfile] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [message, setMessage] = useState('');
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const response = await fetch('/api/auth/me');
-      const data = await response.json();
-      if (!data.success) throw new Error(data.error || 'Unable to load account details.');
-      setProfile(data.data.user);
-    } catch (error) {
-      setMessage(error.message || 'Unable to load account details.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
+function Avatar({ name }) { const initials = (name || 'RX').split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase(); return <div style={{ width: 52, height: 52, borderRadius: 14, display: 'grid', placeItems: 'center', background: 'var(--accent)', color: 'var(--accent-text)', fontWeight: 900 }}>{initials}</div>; }
+function GitHubConnection() {
+  const [data, setData] = useState(null); const [selected, setSelected] = useState([]); const [notice, setNotice] = useState(''); const [saving, setSaving] = useState(false);
+  const load = useCallback(async () => { try { const response = await fetch('/api/rexillar/connection'); const result = await response.json(); if (!result.success) throw new Error(result.error); setData(result.data); setSelected(result.data.selectedRepositories || []); } catch (error) { setNotice(error.message || 'Could not load the organization connection.'); } }, []);
   useEffect(() => { load(); }, [load]);
-
-  return (
-    <AppShell>
-      <div style={{ maxWidth: 980, margin: '0 auto', paddingBottom: 32 }}>
-        <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 7 }}><span style={{ color: 'var(--purple)', fontSize: 12, fontWeight: 900, letterSpacing: 1.2 }}>IDENTITY</span></div>
-            <h1 className="page-title">Your account</h1>
-            <p className="page-subtitle">Manage your account settings</p>
-          </div>
-        </div>
-
-        {message && <div style={{ padding: '11px 14px', marginBottom: 18, border: '1px solid var(--border)', background: 'var(--surface-2)', borderRadius: 10, fontSize: 13, color: message.includes('Unable') || message.includes('Could not') ? 'var(--red)' : 'var(--text-secondary)' }}>{message}</div>}
-
-        {loading ? <div className="loading-state"><div className="spinner" /></div> : <>
-          <section className="card" style={{ padding: 22, marginBottom: 18, overflow: 'hidden', position: 'relative' }}>
-            <div style={{ position: 'absolute', width: 260, height: 260, borderRadius: '50%', right: -120, top: -150, background: 'rgba(124,58,237,0.12)', pointerEvents: 'none' }} />
-            <div style={{ display: 'flex', gap: 15, alignItems: 'center', position: 'relative' }}>
-              <AccountAvatar name={profile?.displayName || profile?.primaryEmail} />
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 18, fontWeight: 850, overflow: 'hidden', textOverflow: 'ellipsis' }}>{profile?.displayName || 'Primary account'}</div>
-                <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis' }}>{profile?.primaryEmail}</div>
-              </div>
-            </div>
-          </section>
-
-          <div style={{ display: 'flex', gap: 14, alignItems: 'center', justifyContent: 'space-between', padding: '18px 4px 0', flexWrap: 'wrap' }}><p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>Your account is managed through Google OAuth.</p><button className="btn btn-ghost btn-sm" onClick={async () => { await clearTasksWidget(); await fetch('/api/auth/logout', { method: 'POST' }); window.location.assign('/login'); }}>Sign out</button></div>
-        </>}
-      </div>
-    </AppShell>
-  );
+  const toggle = name => setSelected(current => current.includes(name) ? current.filter(value => value !== name) : [...current, name]);
+  async function save() { setSaving(true); setNotice(''); try { const response = await fetch('/api/rexillar/connection', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ repositories: selected }) }); const result = await response.json(); if (!result.success) throw new Error(result.error); setNotice(`Connected to ${result.data.selectedRepositories.length} repositories.`); } catch (error) { setNotice(error.message || 'Could not save repository access.'); } finally { setSaving(false); } }
+  if (!data) return <section className="card settings-card"><div className="section-label">Organization GitHub</div><div className="text-sm text-muted">Checking connection…</div></section>;
+  if (!data.canManage) return <section className="card settings-card"><div className="section-label">Organization GitHub</div><div style={{ fontWeight: 800, marginTop: 4 }}>Managed by workspace admins</div><p className="text-sm text-secondary" style={{ marginTop: 6 }}>Your {data.role.toLowerCase()} role can work with selected repositories. Repository access and sync are managed for the organization.</p></section>;
+  if (!data.configured) return <section className="card settings-card"><div className="section-label">Organization GitHub</div><div style={{ fontWeight: 800, marginTop: 4 }}>Connection needs setup</div><p className="text-sm text-secondary" style={{ marginTop: 6 }}>Install the Rexillar GitHub App and configure its server-side connection before selecting repositories.</p>{data.installUrl && <a className="btn btn-primary btn-sm" href={data.installUrl} target="_blank" rel="noreferrer" style={{ marginTop: 10 }}>Install GitHub App</a>}</section>;
+  return <section className="card settings-card"><div className="section-label">Organization GitHub</div><div style={{ fontWeight: 800, marginTop: 4 }}>Selected repositories</div><p className="text-sm text-secondary" style={{ marginTop: 6 }}>Choose the repositories Rexillar can triage and update.</p>{data.repositoryError && <p role="alert" className="text-sm" style={{ color: 'var(--red)', marginTop: 8 }}>{data.repositoryError}</p>}<div style={{ display: 'grid', gap: 7, marginTop: 12 }}>{data.repositories.map(repo => <label key={repo.name} className="repo-row"><input type="checkbox" checked={selected.includes(repo.name)} onChange={() => toggle(repo.name)} /><span>{repo.name}</span><span className="text-xs text-muted">{repo.private ? 'Private' : 'Public'}</span></label>)}</div><button className="btn btn-primary btn-sm" disabled={saving || !selected.length} onClick={save} style={{ marginTop: 12 }}>{saving ? 'Saving…' : 'Save repositories'}</button>{notice && <p role="status" className="text-sm" style={{ color: notice.startsWith('Connected') ? 'var(--green)' : 'var(--red)', marginTop: 8 }}>{notice}</p>}</section>;
+}
+export default function AccountPage() {
+  const router = useRouter(); const [profile, setProfile] = useState(null); const [error, setError] = useState(''); const [loading, setLoading] = useState(true); const [signingOut, setSigningOut] = useState(false);
+  const load = useCallback(async () => { setLoading(true); try { const response = await fetch('/api/auth/me', { credentials: 'include' }); if (response.status === 401) { router.replace('/login?error=Your+session+ended.+Sign+in+again.'); return; } const result = await response.json(); if (!result.success) throw new Error(result.error); setProfile(result.data.user); setError(''); } catch (reason) { setError(reason.message || 'Could not load settings.'); } finally { setLoading(false); } }, [router]);
+  useEffect(() => { load(); }, [load]);
+  async function signOut() { setSigningOut(true); try { await clearTasksWidget(); await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }); router.replace('/login'); } catch { setError('Sign out failed. Try again.'); setSigningOut(false); } }
+  const githubConnected = Boolean(profile?.githubLogin);
+  return <AppShell><main className="settings-page"><header className="page-header"><div><div className="section-label">REXILLAR</div><h1 className="page-title">Settings</h1><p className="page-subtitle">Your identity and workspace access.</p></div></header>{error && <div className="card" role="alert" style={{ padding: 12, color: 'var(--red)', marginBottom: 12 }}>{error}</div>}{loading ? <div className="loading-state"><div className="spinner" /></div> : <><section className="card settings-card"><div style={{ display: 'flex', gap: 12, alignItems: 'center' }}><Avatar name={profile?.displayName || profile?.primaryEmail} /><div style={{ minWidth: 0, flex: 1 }}><div style={{ fontSize: 16, fontWeight: 850 }}>{profile?.displayName || 'Rexillar member'}</div><div className="text-sm text-muted" style={{ marginTop: 2 }}>{profile?.primaryEmail}</div><div className="text-sm" style={{ marginTop: 8, color: githubConnected ? 'var(--accent)' : 'var(--text-secondary)' }}>{githubConnected ? `GitHub connected as @${profile.githubLogin}` : 'GitHub is not connected'}</div></div>{!githubConnected && <a className="btn btn-primary btn-sm" href="/api/auth/github/start">Connect GitHub</a>}</div></section><GitHubConnection /><div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginTop: 18 }}><button className="btn btn-secondary" onClick={() => router.push('/rexillar?view=my-work')}>Back to My Work</button><button className="btn btn-ghost" disabled={signingOut} onClick={signOut}>{signingOut ? 'Signing out…' : 'Sign out'}</button></div></>}</main></AppShell>;
 }

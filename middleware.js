@@ -18,7 +18,7 @@ async function getValidSession(token) {
 }
 
 async function renewSession(payload) {
-  return new SignJWT({ email: payload.email, name: payload.name })
+  return new SignJWT({ email: payload.email, name: payload.name, githubLogin: payload.githubLogin || '' })
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuer('ops')
     .setAudience('ops-web')
@@ -49,9 +49,22 @@ export async function middleware(request) {
     return NextResponse.next();
   }
 
+  // The product landing page is public. The workspace itself remains
+  // authenticated on web; local Capacitor handling is retained for the
+  // existing native shell until the release origin is migrated.
+  if (pathname === '/') return NextResponse.next();
+
   // Skip authentication for local Capacitor/Android app
   if (isLocalCapacitor) {
     return NextResponse.next();
+  }
+
+  // The former student/startup modules are deliberately retired from Open
+  // Thread. Their MongoDB collections are not touched; only old UI URLs move
+  // people into the GitHub workspace.
+  const retiredSurfaces = ['/books', '/college', '/forge', '/gate', '/gsoc', '/learning', '/life', '/meetings', '/people', '/projects', '/reviews', '/today'];
+  if (retiredSurfaces.some(route => pathname === route || pathname.startsWith(`${route}/`))) {
+    return NextResponse.redirect(new URL('/rexillar?view=my-work', request.url));
   }
 
   // If user is not authenticated, redirect to /login

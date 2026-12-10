@@ -1,13 +1,13 @@
 {
   "appId": "me.mohitrajsinh.ops",
-  "appName": "OPS",
+  "appName": "REXILLAR",
   "webDir": "public",
   "bundledWebRuntime": false,
   "server": {
     "androidScheme": "https",
     "cleartext": false,
-    "allowNavigation": ["*"],
-    "url": "https://ops.mohitrajsinh.me",
+    "allowNavigation": ["rexillar.mohitrajsinh.me"],
+    "url": "https://rexillar.mohitrajsinh.me",
     "hostname": "localhost",
     "iosScheme": "http"
   },

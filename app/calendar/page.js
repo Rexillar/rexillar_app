@@ -124,9 +124,15 @@ export default function CalendarPlanningPage() {
     const dayMeetings = meetings.filter(m => m.date && m.date.slice(0, 10) === dateStr);
     const meetingHours = dayMeetings.reduce((acc, m) => acc + ((m.duration || 60) / 60), 0);
 
-    // 2. Tasks due on this day
-    const dayTasks = tasks.filter(t => t.deadline && t.deadline.slice(0, 10) === dateStr && !['CANCELLED'].includes(t.status));
-    const taskHours = dayTasks.reduce((acc, t) => acc + (t.estimatedHours || 1.0), 0);
+    // 2. Work is shown when it is planned, never merely because its deadline
+    // falls on this date. Deadlines remain visible in Upcoming.
+    const dayTasks = tasks.filter(t => {
+      if (['DONE', 'CANCELLED'].includes(t.status)) return false;
+      const scheduled = t.scheduledFor && t.scheduledFor.slice(0, 10) === dateStr;
+      const todayPriority = dateStr === todayStr && Number(t.todayPriority) >= 1 && Number(t.todayPriority) <= 3;
+      return scheduled || todayPriority;
+    });
+    const taskHours = dayTasks.reduce((acc, t) => acc + ((Number(t.estimatedDuration) || 30) / 60), 0);
 
     // 3. Custom planned study/work blocks for this date
     const dayPlans = plannedWork[dateStr] || [];
@@ -240,7 +246,7 @@ export default function CalendarPlanningPage() {
   const selectedWorkload = getDayWorkload(selectedDate);
   const selectedItems = [
     ...selectedWorkload.meetings.map(item => ({ id: `meeting-${item._id || item.title}`, label: item.title || item.name || 'Meeting', time: item.time || item.startTime || '', kind: 'Meeting' })),
-    ...selectedWorkload.tasks.map(item => ({ id: `task-${item._id || item.title}`, label: item.title || 'Task', time: item.time || '', kind: 'Task' })),
+    ...selectedWorkload.tasks.map(item => ({ id: `task-${item._id || item.title}`, label: taskDisplayName(item), time: item.time || '', kind: 'Planned task' })),
     ...selectedWorkload.plans.map((item, index) => ({ id: `plan-${item._id || item.title || index}`, label: item.title || item.name || 'Planned item', time: item.time || item.startTime || '', kind: 'Plan' })),
   ];
 
@@ -255,13 +261,16 @@ export default function CalendarPlanningPage() {
 
   // ── Study / Work Distribution Data ──────────────────────────────────────────
   const distributionData = [
-    { label: 'GATE Study', hours: 14.5, color: '#3b82f6', icon: '🎓' },
-    { label: 'College', hours: 12.0, color: '#f59e0b', icon: '🏛️' },
-    { label: 'Startup / anyrise', hours: 10.0, color: '#ec4899', icon: '⚡' },
-    { label: 'Tasks & Projects', hours: 8.5, color: '#6366f1', icon: '✓' },
-    { label: 'Meetings', hours: 4.0, color: '#2563eb', icon: '👥' },
-    { label: 'Health & Habits', hours: 7.0, color: '#10b981', icon: '💪' },
-  ];
+    { label: 'GATE Study', areas: ['GATE'], color: '#3b82f6', icon: '🎓' },
+    { label: 'College', areas: ['College', 'Academic'], color: '#f59e0b', icon: '🏛️' },
+    { label: 'Startup / anyrise', areas: ['anyrise', 'Entrepreneur'], color: '#ec4899', icon: '⚡' },
+    { label: 'Tasks & Projects', areas: ['Personal', 'Learning', 'Communication', ''], color: '#6366f1', icon: '✓' },
+    { label: 'Meetings', areas: null, color: '#2563eb', icon: '👥' },
+    { label: 'Health & Habits', areas: ['Health'], color: '#10b981', icon: '💪' },
+  ].map(item => ({ ...item, hours: Number((item.areas === null
+    ? meetings.filter(m => m.date && weekDates.includes(m.date.slice(0, 10))).reduce((sum, m) => sum + ((m.duration || 60) / 60), 0)
+    : tasks.filter(t => t.scheduledFor && weekDates.includes(t.scheduledFor.slice(0, 10)) && item.areas.includes(t.area || '') && !['DONE', 'CANCELLED'].includes(t.status)).reduce((sum, t) => sum + ((Number(t.estimatedDuration) || 30) / 60), 0)
+  ).toFixed(1)) }));
   const totalWeeklyHours = distributionData.reduce((acc, d) => acc + d.hours, 0);
 
   return (

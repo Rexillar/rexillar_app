@@ -11,7 +11,6 @@ import android.webkit.WebView;
 public class MainActivity extends BridgeActivity {
   @Override
   public void onCreate(Bundle savedInstanceState) {
-    registerPlugin(NativeGoogleSignInPlugin.class);
     registerPlugin(OpsWidgetPlugin.class);
     super.onCreate(savedInstanceState);
     CookieManager.getInstance().setAcceptCookie(true);
@@ -27,12 +26,12 @@ public class MainActivity extends BridgeActivity {
     Uri uri = intent == null ? null : intent.getData();
     if (uri == null || !"me.mohitrajsinh.ops".equals(uri.getScheme())) return;
     if ("login".equals(uri.getHost())) {
-      if (getBridge() != null && getBridge().getWebView() != null) getBridge().getWebView().loadUrl("https://ops.mohitrajsinh.me/login");
+      if (getBridge() != null && getBridge().getWebView() != null) getBridge().getWebView().loadUrl("https://rexillar.mohitrajsinh.me/login");
       return;
     }
     if (!"tasks".equals(uri.getHost())) return;
     String taskId = uri.getLastPathSegment();
-    String destination = "new".equals(taskId) ? "https://ops.mohitrajsinh.me/tasks?add=1" : "https://ops.mohitrajsinh.me/tasks?taskId=" + Uri.encode(taskId == null ? "" : taskId);
+    String destination = "new".equals(taskId) ? "https://rexillar.mohitrajsinh.me/tasks?add=1" : "https://rexillar.mohitrajsinh.me/tasks?taskId=" + Uri.encode(taskId == null ? "" : taskId);
     if (getBridge() != null && getBridge().getWebView() != null) getBridge().getWebView().loadUrl(destination);
   }
 }

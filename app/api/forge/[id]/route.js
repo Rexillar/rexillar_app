@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
-import anyriseResearch from '@/models/anyriseResearch';
+import anyriseResearch from '@/models/ForgeResearch';
 
 export async function PUT(request, { params }) {
   try {

@@ -8,7 +8,7 @@ export const TASK_IMPORT_TEMPLATE = [
     "name": "Implement user authentication flow",
     "priority": "P0",
     "area": "Entrepreneur",
-    "project": "OPS Platform",
+    "project": "REXILLIAR",
     "deadline": "2026-11-01",
     "estimatedDuration": 60,
     "energyLevel": "HIGH",
@@ -43,7 +43,7 @@ export const TASK_IMPORT_TEMPLATE = [
 ];
 
 export const TASK_AI_PROMPT_TEMPLATE = `You are a productivity task structuring assistant.
-Convert the user's tasks or schedule into a valid, strict JSON array conforming to this exact schema for OPS.
+Convert the user's tasks or schedule into a valid, strict JSON array conforming to this exact schema for REXILLIAR.
 
 ### JSON Schema Rules:
 - Return ONLY a pure JSON array (e.g. \`[ { ... }, { ... } ]\`) with no markdown fences, no conversational preamble, and no postscript.

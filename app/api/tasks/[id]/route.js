@@ -29,6 +29,8 @@ export async function PUT(request, { params }) {
       body.completedAt = new Date();
     }
     delete body.userId;
+    if (body.scheduledFor === '') body.scheduledFor = null;
+    if (body.todayPriority === '') body.todayPriority = null;
     const task = await Task.findOneAndUpdate({ _id: params.id, userId: session.userId, deletedAt: null }, body, { new: true, runValidators: true });
     if (!task) return NextResponse.json({ success: false, error: 'Not found' }, { status: 404 });
     return NextResponse.json({ success: true, data: task });

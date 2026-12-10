@@ -16,11 +16,13 @@ export async function GET(request) {
     const area = searchParams.get('area');
     const priority = searchParams.get('priority');
     const today = searchParams.get('today');
+    const inbox = searchParams.get('inbox');
 
     let query = { userId: session.userId, deletedAt: null };
     if (status) query.status = status;
     if (area) query.area = area;
     if (priority) query.priority = priority;
+    if (inbox === 'true') query.inbox = true;
     if (today === 'true') {
       const start = new Date(); start.setHours(0,0,0,0);
       const end = new Date(); end.setHours(23,59,59,999);
@@ -82,7 +84,15 @@ export async function POST(request) {
           notes: typeof t.notes === 'string' ? t.notes.trim() : '',
           blockedReason: typeof t.blockedReason === 'string' ? t.blockedReason.trim() : '',
           starred: Boolean(t.starred),
+          inbox: typeof t.inbox === 'boolean' ? t.inbox : false,
+          workspaceLink: typeof t.workspaceLink === 'string' ? t.workspaceLink.trim() : '',
         };
+
+        if (typeof t.todayPriority === 'number' && t.todayPriority >= 1 && t.todayPriority <= 3) cleaned.todayPriority = t.todayPriority;
+        if (t.scheduledFor) {
+          const scheduledFor = new Date(t.scheduledFor);
+          if (!isNaN(scheduledFor.getTime())) cleaned.scheduledFor = scheduledFor;
+        }
 
         if (t.deadline) {
           const d = new Date(t.deadline);
@@ -97,6 +107,13 @@ export async function POST(request) {
     }
 
     delete body.userId;
+    if (body.captureId) {
+      const existing = await Task.findOne({ userId: session.userId, captureId: body.captureId, deletedAt: null });
+      if (existing) return NextResponse.json({ success: true, data: existing, duplicate: true });
+    }
+    // Title-only capture is Inbox by default. A task becomes planned only when
+    // the user gives it a workspace, work date, or Today priority.
+    if (typeof body.inbox !== 'boolean') body.inbox = true;
     const task = await Task.create({ ...body, userId: session.userId });
     return NextResponse.json({ success: true, data: task }, { status: 201 });
   } catch (error) {

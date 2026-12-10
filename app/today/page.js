@@ -4,6 +4,8 @@ import AppShell from '@/components/AppShell';
 import Link from 'next/link';
 import ReminderCenter from '@/components/ReminderCenter';
 import { checkNotificationPermission, syncAllTodayReminders } from '@/lib/notifications';
+import DailyPlan from '@/components/DailyPlan';
+import RexillarBrief from '@/components/RexillarBrief';
 
 // ─── Constants & Color Schemes ───────────────────────────────────────────────
 const HOURS = Array.from({ length: 19 }, (_, i) => {
@@ -172,11 +174,8 @@ export default function TodayExecutionPage() {
     }
   };
 
-  useEffect(() => {
-    if (!loading) {
-      setTimeout(scrollToNow, 400);
-    }
-  }, [loading]);
+  // Keep the daily plan at the top on entry. “Now” remains an explicit action
+  // so priorities and the total planned time are not skipped on mobile.
 
   // ── Time Calculations ──────────────────────────────────────────────────────
   const currentH = currentTime.getHours();
@@ -369,6 +368,8 @@ export default function TodayExecutionPage() {
     <AppShell>
       <div className="today-desktop">
         <div style={{ maxWidth: '100%', margin: '0 auto', padding: '0 0 80px 0', position: 'relative' }} className="today-main-content">
+        <DailyPlan />
+        <RexillarBrief />
         
         {/* ── STICKY COMMAND HEADER ───────────────────────────────────────── */}
         <div className="today-command-header" style={{

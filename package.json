@@ -1,14 +1,15 @@
 {
   "name": "ops",
   "version": "1.0.0",
-  "description": "Personal OS - Entrepreneur & Student Operating System",
+  "description": "REXILLAR organization workspace for GitHub work and private execution",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
     "build:apk": "powershell -ExecutionPolicy Bypass -File ./scripts/build-apk.ps1",
-    "build:apk:sh": "bash ./scripts/build-apk.sh"
+    "build:apk:sh": "bash ./scripts/build-apk.sh",
+    "migrate:rexillar": "node --env-file-if-exists=.env.local ./scripts/migrate-rexillar-ops.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^6.0.0",
@@ -16,7 +17,6 @@
     "@capacitor/cli": "^6.0.0",
     "@capacitor/core": "^6.0.0",
     "@capacitor/local-notifications": "^6.0.0",
-    "google-auth-library": "^11.1.0",
     "jose": "^6.2.12",
     "lucide-react": "^1.47.0",
     "mongoose": "^9.10.1",

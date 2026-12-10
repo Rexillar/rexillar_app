@@ -26,7 +26,7 @@ function daysLeft(d) {
 function TaskForm({ onSave, onClose, initial = {} }) {
   const [form, setForm] = useState({
     name: '', project: '', area: '', priority: 'P1',
-    deadline: '', estimatedDuration: 30, energyLevel: 'MEDIUM',
+    deadline: '', scheduledFor: '', estimatedDuration: 30, energyLevel: 'MEDIUM', inbox: false,
     status: 'TODO', notes: '', tags: '', ...initial,
   });
 
@@ -42,6 +42,7 @@ function TaskForm({ onSave, onClose, initial = {} }) {
       tags: Array.isArray(form.tags) ? form.tags : (form.tags ? form.tags.split(',').map(t => t.trim()).filter(Boolean) : [])
     };
     if (!payload.deadline) delete payload.deadline;
+    if (!payload.scheduledFor) delete payload.scheduledFor;
     setSaving(true);
     setSaveError('');
     try {
@@ -97,12 +98,19 @@ function TaskForm({ onSave, onClose, initial = {} }) {
               <input className="input" type="date" value={form.deadline ? form.deadline.slice(0,10) : ''} onChange={e => set('deadline', e.target.value)} />
             </div>
             <div className="form-group">
+              <label className="label">When I’ll work on it</label>
+              <input className="input" type="date" value={form.scheduledFor ? form.scheduledFor.slice(0,10) : ''} onChange={e => set('scheduledFor', e.target.value)} />
+            </div>
+          </div>
+          <div className="form-row">
+            <div className="form-group">
               <label className="label">Energy Level</label>
               <select className="input select" value={form.energyLevel} onChange={e => set('energyLevel', e.target.value)}>
                 {ENERGY.map(e => <option key={e} value={e}>{e}</option>)}
               </select>
             </div>
           </div>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, fontSize: 13, color: 'var(--text-secondary)' }}><input type="checkbox" checked={Boolean(form.inbox)} onChange={e => set('inbox', e.target.checked)} /> Keep in Inbox until I plan it</label>
           <div className="form-row">
             <div className="form-group">
               <label className="label">Project</label>
@@ -205,12 +213,14 @@ export default function TasksPage() {
   const [deleteError, setDeleteError] = useState('');
   const [notificationPermission, setNotificationPermission] = useState(null);
   const [isMobile, setIsMobile] = useState(false);
+  const [inboxOnly] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('inbox') === '1');
 
   async function load() {
     setLoading(true);
     const searchParams = new URLSearchParams();
     if (filterArea) searchParams.set('area', filterArea);
     if (filterPriority) searchParams.set('priority', filterPriority);
+    if (inboxOnly) searchParams.set('inbox', 'true');
 
     try {
       const res = await fetch(`/api/tasks?${searchParams.toString()}`);
@@ -226,7 +236,7 @@ export default function TasksPage() {
     }
   }
 
-  useEffect(() => { load(); }, [filterArea, filterPriority, filterStatus]);
+  useEffect(() => { load(); }, [filterArea, filterPriority, filterStatus, inboxOnly]);
 
   // Check for ?add=1 in URL
   useEffect(() => {
@@ -424,7 +434,7 @@ export default function TasksPage() {
     <AppShell>
       <div className="page-header" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
         <div>
-          <h1 className="page-title">Tasks</h1>
+          <h1 className="page-title">{inboxOnly ? 'Inbox' : 'Tasks'}</h1>
           <p className="page-subtitle">{tasks.length} {filterStatus === 'active' ? 'active' : filterStatus}</p>
           {isMobile && notificationPermission !== 'granted' && (
             <button 

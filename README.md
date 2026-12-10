@@ -1,4 +1,26 @@
-# OPS — Entrepreneur & Student Operating System
+# REXILLAR — Organization and Personal Workspace
+
+REXILLAR keeps personal execution private while giving Rexillar maintainers a single place to triage GitHub work. GitHub is the only sign-in provider; repository data is read through a server-side GitHub App token.
+
+## REXILLAR setup
+
+1. Create a GitHub OAuth App and set `GITHUB_OAUTH_CLIENT_ID`, `GITHUB_OAUTH_CLIENT_SECRET`, and `GITHUB_OAUTH_REDIRECT_URI` to `/api/auth/github/callback`.
+2. Install a GitHub App on the Rexillar repositories to manage, then provide a short-lived installation token as `REXILLAR_GITHUB_TOKEN`. Optionally set `REXILLAR_GITHUB_APP_INSTALL_URL` so Settings can open the GitHub App installation page.
+3. Set `REXILLAR_GITHUB_WEBHOOK_SECRET` and point GitHub delivery to `/api/rexillar/webhook`. Deliveries are signature-checked and deduplicated by GitHub delivery ID.
+4. Set `REXILLAR_ADMIN_EMAILS` for initial workspace administrators. Members can opt in to sharing skills and availability; the assignment controls display both alongside current cached workload.
+5. Run `npm run migrate:rexillar` first. It is a dry run. Only use `npm run migrate:rexillar -- --apply` after reviewing the candidate count.
+
+Without GitHub App credentials, the Rexillar view remains usable with its labeled empty/error state and does not fabricate GitHub data.
+
+## Vercel release
+
+Set `NEXT_PUBLIC_APP_URL` and `GITHUB_OAUTH_REDIRECT_URI` to the final verified REXILLAR Vercel or custom domain. The GitHub OAuth App must list that exact callback URL before sign-in will work. The Android build is intentionally bundled with its own launch surface; it never redirects the user on startup.
+
+An admin can choose the installed repositories from **Settings → GitHub connection**. Sync then reads only that selection. Admins are configured with `REXILLAR_ADMIN_EMAILS`; add the verified email returned by GitHub sign-in before opening Settings.
+
+## Local development recovery
+
+`next dev` uses `.next`; production builds use `.next-production` so they no longer invalidate each other. If an older development process reports a missing chunk, stop it, remove only `.next`, then run `npm run dev` again. A 401 from `/api/auth/*` means the GitHub session is missing or expired; REXILLAR returns the user to GitHub sign-in instead of leaving an unusable Settings page.
 
 A high-performance, mobile-first personal operating system and management dashboard built for hyper-focused execution across academics (GATE 2027 + College), startup validation (anyrise), technical learning (ML & Systems), leadership, and physical peak state.
 
