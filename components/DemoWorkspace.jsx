@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { AnimatePresence, LazyMotion, MotionConfig, domAnimation, m } from 'motion/react';
-import { demoProjects, demoRooms, demoTasks } from '@/lib/demo-fixtures';
+import { demoArchitectureNodes, demoGitCommits, demoImpactReport, demoProjects, demoRooms, demoTasks } from '@/lib/demo-fixtures';
 
 const statusLabels = {
   BACKLOG: 'Backlog',
@@ -129,6 +129,53 @@ export default function DemoWorkspace() {
                 </AnimatePresence>
               </div>
             </main>
+          </div>
+          <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className="min-w-0 rounded-xl border border-white/[0.08] bg-[#13151A] p-4 text-xs">
+              <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">GIT STATION FIXTURE</p>
+              <h3 className="mt-1 text-sm font-semibold text-zinc-100">Recent Commit DAG</h3>
+              <div className="mt-3 space-y-2">
+                {demoGitCommits.slice(0, 3).map(c => (
+                  <div key={c.sha} className="rounded-lg border border-white/[0.06] bg-[#0B0C10] p-2">
+                    <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-[#C8F65D]">
+                      <span>{c.sha}</span>
+                      <span className="text-zinc-500">{c.time}</span>
+                    </div>
+                    <div className="mt-1 truncate text-zinc-200">{c.message}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="min-w-0 rounded-xl border border-white/[0.08] bg-[#13151A] p-4 text-xs">
+              <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">ARCHITECTURE FIXTURE</p>
+              <h3 className="mt-1 text-sm font-semibold text-zinc-100">7-Layer Tech Stack</h3>
+              <div className="mt-3 space-y-2">
+                {demoArchitectureNodes.slice(0, 3).map(n => (
+                  <div key={n.id} className="rounded-lg border border-white/[0.06] bg-[#0B0C10] p-2">
+                    <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
+                      <span className="text-[#C8F65D]">{n.layer}</span>
+                      <span className="text-zinc-500">{n.evidence}</span>
+                    </div>
+                    <div className="mt-1 truncate text-zinc-200">{n.name}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="min-w-0 rounded-xl border border-white/[0.08] bg-[#13151A] p-4 text-xs">
+              <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">CHANGE IMPACT FIXTURE</p>
+              <h3 className="mt-1 text-sm font-semibold text-zinc-100">{demoImpactReport.readiness}</h3>
+              <div className="mt-3 space-y-2">
+                {demoImpactReport.components.map(comp => (
+                  <div key={comp.name} className="rounded-lg border border-white/[0.06] bg-[#0B0C10] p-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-medium text-zinc-200">{comp.name}</span>
+                      <span className="font-mono text-[10px] text-[#C8F65D]">{comp.provenance}</span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-zinc-400">{comp.reason}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </section>
       </MotionConfig>
