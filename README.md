@@ -79,3 +79,7 @@ Open [http://localhost:3000](http://localhost:3000) (or `/demo` to explore witho
 - [Master PRD v2.0](docs/Rexillar_HQ_Master_PRD_v2.md)
 - [HQ Implementation & Deployment Guide](docs/REXILLAR_HQ_IMPLEMENTATION.md)
 - [HQ Delivery Tracker](docs/HQ_DELIVERY_TRACKER.md)
+
+## Reuse permissions
+
+For reuse of Rexillar-owned source, request written permission from Mohitrajsinh Jadeja. See [source code terms](LICENSE.md).
