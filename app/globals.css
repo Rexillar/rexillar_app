@@ -148,10 +148,12 @@ body {
 .landing-pillar:hover { transform: translateY(-4px); border-color: rgba(201,242,77,.55); }
 .landing-pillar h2 { font-size: 24px; margin: 34px 0 10px; }
 .landing-mark { width: 30px; height: 30px; background: var(--accent); clip-path: polygon(0 0, 100% 0, 100% 32%, 36% 32%, 100% 100%, 52% 100%, 0 48%); }
-.landing-footer { width: min(1160px, calc(100% - 40px)); margin: 0 auto; padding: 24px 0 32px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--text-muted); font-size: 12px; }
-.landing-footer a { color: var(--accent); font-weight: 800; }
+.landing-footer { width: min(1160px, calc(100% - 40px)); margin: 0 auto; padding: 22px 0 30px; border-top: 1px solid var(--border); display: grid; grid-template-columns: minmax(180px, 1fr) auto minmax(180px, 1fr); align-items: center; gap: 20px; color: var(--text-muted); font-size: 12px; }
+.landing-footer-brand { justify-self: start; }
+.landing-footer > span { text-align: center; }
+.landing-footer a { justify-self: end; color: var(--accent); font-weight: 800; }
 @keyframes landing-orbit { to { transform: rotate(360deg); } }
-@media (max-width: 760px) { .landing-hero { min-height: 580px; padding-top: 88px; } .landing-panel-header, .landing-flow, .landing-pillars { grid-template-columns: 1fr; } .landing-flow-card { border-right: 0; border-bottom: 1px solid var(--border); min-height: 170px; } .landing-flow-card:last-child { border-bottom: 0; } .landing-footer { flex-wrap: wrap; } }
+@media (max-width: 760px) { .landing-hero { min-height: 580px; padding-top: 88px; } .landing-panel-header, .landing-flow, .landing-pillars { grid-template-columns: 1fr; } .landing-flow-card { border-right: 0; border-bottom: 1px solid var(--border); min-height: 170px; } .landing-flow-card:last-child { border-bottom: 0; } .landing-footer { grid-template-columns: 1fr auto; gap: 14px; } .landing-footer > span { grid-column: 1 / -1; grid-row: 2; text-align: left; } }
 @media (prefers-reduced-motion: reduce) { .landing-orbit { animation: none; } .landing-pillar { transition: none; } }
 
 /* Ambient motion stays abstract: no logo is used as a decorative background. */
