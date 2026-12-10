@@ -1,5 +1,9 @@
 import { NextResponse } from 'next/server';
-import { jwtVerify, SignJWT } from 'jose';
+// Keep the Edge middleware bundle limited to signed JWT primitives. Importing
+// jose's package root also pulls JWE decompression support that Edge does not
+// provide, even though OPS never encrypts session tokens.
+import { jwtVerify } from 'jose/jwt/verify';
+import { SignJWT } from 'jose/jwt/sign';
 
 const SESSION_COOKIE = 'ops_session';
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
