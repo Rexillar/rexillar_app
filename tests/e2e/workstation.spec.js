@@ -391,4 +391,13 @@ test.describe('P0/P1 Authenticated Workstation, Isolation & Accessibility Gates'
       expect(critical, `Critical axe violations on ${route}`).toEqual([]);
     }
   });
+
+  test('public /privacy and /terms reflect Rexillar HQ identity without legacy OPS branding', async ({ page }) => {
+    for (const route of ['/privacy', '/terms']) {
+      await page.goto(route);
+      const text = await page.locator('main').innerText();
+      expect(text).toContain('Rexillar HQ');
+      expect(text).not.toMatch(/ops\.mohitrajsinh\.me|Gmail/i);
+    }
+  });
 });

@@ -231,7 +231,7 @@ function Navigation({ view, collapsed }) {
       >
         <div className={cn('flex h-[52px] items-center border-b border-white/[0.06] px-3.5', collapsed && 'justify-center px-2')}>
           <Link href="/hq" aria-label="Rexillar HQ overview">
-            <Logo size={collapsed ? 'sm' : 'md'} subtitle={collapsed ? undefined : 'Org OS'} />
+            <Logo size={collapsed ? 'sm' : 'md'} />
           </Link>
         </div>
 
@@ -327,7 +327,7 @@ export default function AppShell({ children }) {
   useEffect(() => {
     try {
       setCollapsed(window.localStorage.getItem('rexillar:sidebar-collapsed') === 'true');
-    } catch {}
+    } catch { }
   }, []);
 
   function toggleSidebar() {
@@ -335,7 +335,7 @@ export default function AppShell({ children }) {
       const next = !prev;
       try {
         window.localStorage.setItem('rexillar:sidebar-collapsed', String(next));
-      } catch {}
+      } catch { }
       return next;
     });
   }

@@ -1,48 +1,57 @@
 import Link from 'next/link';
 
 export const metadata = {
-  title: 'Terms of Service | OPS',
-  description: 'Terms of Service for OPS.',
+  title: 'Terms of Service | Rexillar HQ',
+  description: 'Terms of Service for Rexillar HQ.',
 };
 
 const sectionStyle = { marginTop: 28 };
 
 export default function TermsPage() {
   return (
-    <main style={{ maxWidth: 820, margin: '0 auto', padding: '56px 24px 80px', color: 'var(--text-primary)', lineHeight: 1.7 }}>
-      <Link href="/login" style={{ color: 'var(--accent)', textDecoration: 'none', fontSize: 14 }}>← Back to OPS</Link>
-      <h1 style={{ fontSize: 36, margin: '24px 0 8px' }}>Terms of Service</h1>
-      <p style={{ color: 'var(--text-secondary)' }}>Effective date: October 4, 2026</p>
-      <p>These Terms govern your use of OPS at <strong>ops.mohitrajsinh.me</strong>. By using OPS, you agree to these Terms and the <Link href="/privacy" style={{ color: 'var(--accent)' }}>Privacy Policy</Link>.</p>
+    <main className="mx-auto max-w-[820px] px-6 py-14 text-zinc-200 leading-relaxed">
+      <Link href="/login" className="text-sm text-[#C8F65D] hover:underline">← Back to Rexillar HQ</Link>
+      <h1 className="mt-6 mb-2 text-3xl font-semibold text-zinc-100">Terms of Service</h1>
+      <p className="text-sm text-zinc-400">Effective date: December 10, 2026</p>
+      <p className="mt-4 text-sm text-zinc-300">
+        These Terms govern your use of Rexillar HQ. By signing in or accessing a Rexillar workspace, you agree to these Terms
+        and the <Link href="/privacy" className="text-[#C8F65D] hover:underline">Privacy Policy</Link>.
+      </p>
 
       <section style={sectionStyle}>
-        <h2>Service</h2>
-        <p>OPS provides personal organization features, including task management and optional Google account integrations. You remain responsible for the information you add, the Google accounts you connect, and the actions you take through the service.</p>
+        <h2 className="text-lg font-semibold text-zinc-100">Service scope</h2>
+        <p className="mt-2 text-sm text-zinc-300">
+          Rexillar HQ provides an engineering operations workstation connected to GitHub repositories. GitHub remains the
+          authoritative source for repository code, issues, pull requests, and published documentation.
+        </p>
       </section>
 
       <section style={sectionStyle}>
-        <h2>Google integrations</h2>
-        <p>Google sign-in identifies and secures your OPS account. Each connected Gmail account requires separate consent and may be disconnected independently. Your use of Google services remains subject to Google&apos;s applicable terms and policies.</p>
+        <h2 className="text-lg font-semibold text-zinc-100">Workspace admission &amp; GitHub permissions</h2>
+        <p className="mt-2 text-sm text-zinc-300">
+          Signing in with GitHub authenticates your identity but does not automatically grant workspace access. Access to
+          organization workstations requires administrator admission and remains subject to your GitHub organization and
+          repository permissions.
+        </p>
       </section>
 
       <section style={sectionStyle}>
-        <h2>Acceptable use</h2>
-        <p>Do not use OPS to violate law, infringe rights, bypass account security, access another person&apos;s data without authorization, interfere with the service, or attempt to reverse engineer, abuse, or overload its systems.</p>
+        <h2 className="text-lg font-semibold text-zinc-100">Acceptable use</h2>
+        <p className="mt-2 text-sm text-zinc-300">
+          You must not attempt to bypass workspace admission, access unauthorized repositories, tamper with webhook signatures,
+          or interfere with the availability of the service.
+        </p>
       </section>
 
       <section style={sectionStyle}>
-        <h2>Availability and changes</h2>
-        <p>OPS may change, suspend, or discontinue features as the service evolves. We aim to operate it reliably, but do not guarantee uninterrupted or error-free availability. Keep independent copies of information that is important to you.</p>
-      </section>
-
-      <section style={sectionStyle}>
-        <h2>Disclaimer and liability</h2>
-        <p>OPS is provided on an &ldquo;as is&rdquo; and &ldquo;as available&rdquo; basis to the extent permitted by law. It is not a substitute for professional, legal, financial, medical, or safety advice. To the extent permitted by law, the operator is not liable for indirect, incidental, special, consequential, or punitive damages arising from use of the service.</p>
-      </section>
-
-      <section style={sectionStyle}>
-        <h2>Termination and contact</h2>
-        <p>You may stop using OPS and revoke Google access at any time. We may suspend access for a breach of these Terms or to protect the service and its users. Questions about these Terms can be sent through <a href="https://mohitrajsinh.me" style={{ color: 'var(--accent)' }}>mohitrajsinh.me</a>.</p>
+        <h2 className="text-lg font-semibold text-zinc-100">Disclaimer &amp; contact</h2>
+        <p className="mt-2 text-sm text-zinc-300">
+          Rexillar HQ is provided on an &ldquo;as is&rdquo; and &ldquo;as available&rdquo; basis. Questions regarding these Terms
+          may be raised at{' '}
+          <a href="https://github.com/Rexillar/rexillar_app" target="_blank" rel="noreferrer" className="text-[#C8F65D] hover:underline">
+            github.com/Rexillar/rexillar_app
+          </a>.
+        </p>
       </section>
     </main>
   );

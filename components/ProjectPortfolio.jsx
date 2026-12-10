@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import * as Dialog from '@radix-ui/react-dialog';
 import { AnimatePresence, m } from 'motion/react';
 import { ArrowRight, Plus, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
@@ -175,88 +176,96 @@ export default function ProjectPortfolio() {
 
         <AnimatePresence>
           {open && (
-            <m.div
-              className="portfolio-dialog-wrap"
-              role="presentation"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setOpen(false)}
-            >
-              <m.div
-                className="portfolio-dialog"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="new-project-title"
-                initial={{ opacity: 0, scale: 0.97, y: 8 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.97, y: 6 }}
-                onClick={e => e.stopPropagation()}
-              >
-                <div>
-                  <p className="site-eyebrow">ORGANIZATION PROJECT</p>
-                  <h2 id="new-project-title">Create project</h2>
-                  <p>Projects are internal operating records. Linking a repository never changes its GitHub settings.</p>
-                </div>
-                <form onSubmit={create}>
-                  <label>
-                    Name
-                    <input
-                      className="input"
-                      required
-                      maxLength={120}
-                      value={form.name}
-                      onChange={event => setForm(current => ({ ...current, name: event.target.value }))}
-                      placeholder="Rexillar HQ"
-                    />
-                  </label>
-                  <label>
-                    Identifier
-                    <input
-                      className="input"
-                      required
-                      maxLength={16}
-                      value={form.identifier}
-                      onChange={event => setForm(current => ({ ...current, identifier: event.target.value.toUpperCase() }))}
-                      placeholder="RHQ"
-                    />
-                  </label>
-                  <label>
-                    Description
-                    <textarea
-                      className="input textarea"
-                      maxLength={2000}
-                      value={form.description}
-                      onChange={event => setForm(current => ({ ...current, description: event.target.value }))}
-                      placeholder="What outcome does this project own?"
-                    />
-                  </label>
-                  <fieldset>
-                    <legend>Available repositories</legend>
-                    {repositories.length ? (
-                      repositories.map(repository => (
-                        <label className="portfolio-repository" key={repository}>
-                          <input
-                            type="checkbox"
-                            checked={form.repositoryNames.includes(repository)}
-                            onChange={() => toggleRepository(repository)}
-                          />
-                          {repository}
-                        </label>
-                      ))
-                    ) : (
-                      <p>No repositories discovered yet.</p>
-                    )}
-                  </fieldset>
-                  <div className="portfolio-form-actions">
-                    <Button type="button" variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
-                    <Button type="submit" variant="primary" disabled={submitting}>
-                      {submitting ? 'Creating…' : 'Create project'}
-                    </Button>
-                  </div>
-                </form>
-              </m.div>
-            </m.div>
+            <Dialog.Root open={open} onOpenChange={setOpen}>
+              <Dialog.Portal forceMount>
+                <Dialog.Overlay asChild>
+                  <m.div
+                    className="portfolio-dialog-wrap"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                  >
+                    <Dialog.Content asChild>
+                      <m.div
+                        className="portfolio-dialog"
+                        initial={{ opacity: 0, scale: 0.97, y: 8 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.97, y: 6 }}
+                      >
+                        <div>
+                          <p className="site-eyebrow">ORGANIZATION PROJECT</p>
+                          <Dialog.Title asChild>
+                            <h2>Create project</h2>
+                          </Dialog.Title>
+                          <Dialog.Description asChild>
+                            <p>Projects are internal operating records. Linking a repository never changes its GitHub settings.</p>
+                          </Dialog.Description>
+                        </div>
+                        <form onSubmit={create}>
+                          <label>
+                            Name
+                            <input
+                              className="input"
+                              required
+                              maxLength={120}
+                              value={form.name}
+                              onChange={event => setForm(current => ({ ...current, name: event.target.value }))}
+                              placeholder="Rexillar HQ"
+                            />
+                          </label>
+                          <label>
+                            Identifier
+                            <input
+                              className="input"
+                              required
+                              maxLength={16}
+                              value={form.identifier}
+                              onChange={event => setForm(current => ({ ...current, identifier: event.target.value.toUpperCase() }))}
+                              placeholder="RHQ"
+                            />
+                          </label>
+                          <label>
+                            Description
+                            <textarea
+                              className="input textarea"
+                              maxLength={2000}
+                              value={form.description}
+                              onChange={event => setForm(current => ({ ...current, description: event.target.value }))}
+                              placeholder="What outcome does this project own?"
+                            />
+                          </label>
+                          <fieldset>
+                            <legend>Available repositories</legend>
+                            {repositories.length ? (
+                              repositories.map(repository => (
+                                <label className="portfolio-repository" key={repository}>
+                                  <input
+                                    type="checkbox"
+                                    checked={form.repositoryNames.includes(repository)}
+                                    onChange={() => toggleRepository(repository)}
+                                  />
+                                  {repository}
+                                </label>
+                              ))
+                            ) : (
+                              <p>No repositories discovered yet.</p>
+                            )}
+                          </fieldset>
+                          <div className="portfolio-form-actions">
+                            <Dialog.Close asChild>
+                              <Button type="button" variant="secondary">Cancel</Button>
+                            </Dialog.Close>
+                            <Button type="submit" variant="primary" disabled={submitting}>
+                              {submitting ? 'Creating…' : 'Create project'}
+                            </Button>
+                          </div>
+                        </form>
+                      </m.div>
+                    </Dialog.Content>
+                  </m.div>
+                </Dialog.Overlay>
+              </Dialog.Portal>
+            </Dialog.Root>
           )}
         </AnimatePresence>
       </main>
