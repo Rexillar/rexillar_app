@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
-import { fetchOrgRepos, getActiveOrg, getGitHubAuthToken, memberFor } from '@/lib/rexillar';
+import { fetchOrgRepos, getActiveOrg, getGitHubAuthToken, requireMaintainer } from '@/lib/rexillar';
 import { requireSession } from '@/lib/require-session';
 import GitHubRecord from '@/models/GitHubRecord';
 import WorkspaceIntegration from '@/models/WorkspaceIntegration';
@@ -14,7 +14,7 @@ export async function GET(request) {
   try {
     await dbConnect();
     const activeOrg = await getActiveOrg();
-    const member = await memberFor(session);
+    const member = await requireMaintainer(session);
     const [integration, issueCount, pullCount, orgReposResult, token] = await Promise.all([
       WorkspaceIntegration.findOne({ key: 'rexillar-github' }).lean(),
       GitHubRecord.countDocuments({ org: activeOrg, kind: 'issue', state: 'open' }),

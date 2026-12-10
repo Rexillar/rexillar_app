@@ -1,3 +1,5 @@
+import OrganizationProject from '@/models/OrganizationProject';
+import { projectRepositoryFilter, readableRepositories } from '@/lib/repository-reads';
 import mongoose from 'mongoose';
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
@@ -17,5 +19,8 @@ export async function PATCH(request, { params }) {
       }
       filter.ownerUserId = session.userId;
     }
+    const allowed = await readableRepositories(session, REXILLAR_ORG);
+    const visibleProjects = await OrganizationProject.distinct('_id', { organization: REXILLAR_ORG, ...projectRepositoryFilter(allowed) });
+    filter.projectId = { $in: visibleProjects };
     const update = {}; if (typeof body.title === 'string' && body.title.trim() && body.title.trim().length <= 240) update.title = body.title.trim(); if (typeof body.description === 'string' && body.description.length <= 8000) update.description = body.description.trim(); if (statuses.has(body.status)) update.status = body.status; if (priorities.has(body.priority)) update.priority = body.priority; const task = await OrganizationTask.findOneAndUpdate(filter, { $set: update }, { new: true }); if (!task) return NextResponse.json({ success: false, error: 'Task not found.' }, { status: 404 }); return NextResponse.json({ success: true, data: task }); } catch (error) { return NextResponse.json({ success: false, error: error.message }, { status: error.status || 500 }); }
 }

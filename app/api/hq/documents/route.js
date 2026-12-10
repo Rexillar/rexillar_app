@@ -1,3 +1,4 @@
+import { readableRepositories } from '@/lib/repository-reads';
 import { NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 import dbConnect from '@/lib/mongodb';
@@ -16,9 +17,9 @@ function inferCategory(filePath) {
   return 'GENERAL';
 }
 
-async function syncGitDocsToKnowledge(orgName) {
+async function syncGitDocsToKnowledge(orgName, repoName) {
   try {
-    const repoName = await getDefaultRepo(orgName);
+
     const treeRes = await github(`/repos/${encodeURIComponent(orgName)}/${encodeURIComponent(repoName)}/git/trees/HEAD?recursive=1`);
     const docPaths = (treeRes?.tree || [])
       .filter(item => item.type === 'blob' && (item.path === 'README.md' || /^docs\/.*\.md$/i.test(item.path)))
@@ -43,10 +44,11 @@ async function syncGitDocsToKnowledge(orgName) {
       const title = (firstHeading || filePath).slice(0, 200);
       ops.push({
         updateOne: {
-          filter: { organization: orgName, title },
+          filter: { organization: orgName, sourceRepository: repoName, title },
           update: {
             $setOnInsert: {
               organization: orgName,
+              sourceRepository: repoName,
               title,
               category: inferCategory(filePath),
               content: content.slice(0, 50000),
@@ -76,13 +78,16 @@ export async function GET(request) {
     const member = await memberFor(session);
     const forceSync = new URL(request.url).searchParams.get('sync') === '1';
 
-    let docs = await OrganizationDocument.find({ organization: activeOrg })
+    const repositories = await readableRepositories(session, activeOrg);
+    const scope = { organization: activeOrg, $or: [{ sourceRepository: { $in: repositories } }, { authorUserId: { $ne: null }, sourceRepository: { $in: ['', null] } }] };
+    let docs = await OrganizationDocument.find(scope)
       .sort({ updatedAt: -1 })
       .lean();
 
     if (['ADMIN', 'MAINTAINER'].includes(member.role) && (forceSync || docs.length === 0)) {
-      await syncGitDocsToKnowledge(activeOrg);
-      docs = await OrganizationDocument.find({ organization: activeOrg })
+      const repo = await getDefaultRepo(activeOrg);
+      if (repositories.includes(repo)) await syncGitDocsToKnowledge(activeOrg, repo);
+      docs = await OrganizationDocument.find(scope)
         .sort({ updatedAt: -1 })
         .lean();
     }

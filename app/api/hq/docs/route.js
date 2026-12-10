@@ -56,7 +56,7 @@ export async function GET(request) {
         drafts,
         audits,
         role: member.role,
-        writeCapable: Boolean(token),
+        writeCapable: Boolean(token) && ['ADMIN', 'MAINTAINER'].includes(member.role),
       },
     });
   } catch (error) {
