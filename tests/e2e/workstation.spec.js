@@ -261,7 +261,7 @@ const VIEWPORTS = [
 
 test.describe('P0 Security: Auth & Protected Route Isolation', () => {
   test('redirects signed-out users from protected HQ workstations to /login', async ({ page }) => {
-    for (const route of ['/hq', '/hq/projects', '/hq/members']) {
+    for (const route of ['/hq', '/hq/projects', '/hq/members', '/hq/architecture', '/explore/docs']) {
       await page.goto(route);
       await expect(page).toHaveURL(/\/login/);
     }
@@ -421,15 +421,17 @@ test('pending contributor can explore public Git and switch to personal work', a
   await expect(page).toHaveURL(/\/personal$/);
 });
 
-test('public architecture and docs open in-app without admission or write actions', async ({ page }) => {
+test('public architecture and docs open in-app after sign-in without organization approval', async ({ page, context }) => {
+  await context.addCookies([{ name: 'ops_session', value: await createTestSessionCookie(), domain: '127.0.0.1', path: '/' }]);
+  await mockAuthenticatedWorkspace(page, { admissionStatus: 'PENDING', role: 'CONTRIBUTOR' });
   let privateRequests = 0;
-  page.on('request', request => { if (new URL(request.url()).pathname.startsWith('/api/hq/')) privateRequests++; });
+  page.on('request', request => { if (new URL(request.url()).pathname.startsWith('/api/hq/') && !request.url().endsWith('/api/hq/access')) privateRequests++; });
   await page.route('https://api.github.com/orgs/Rexillar/repos?**', route => route.fulfill({ json: [{ name: 'sample', private: false, owner: {login:'Rexillar'} }] }));
   await page.route('https://api.github.com/repos/Rexillar/sample/contents/', route => route.fulfill({ json: [{ type:'dir', name:'src', path:'src' }] }));
   await page.route('https://api.github.com/repos/Rexillar/sample/contents/src', route => route.fulfill({ json: [{ type:'file', name:'main.js', path:'src/main.js' }] }));
   await page.route('https://api.github.com/repos/Rexillar/sample/readme', route => route.fulfill({ json: { path:'README.md', size:12, encoding:'base64', content:Buffer.from('Public guide').toString('base64') } }));
   await page.goto('/hq/architecture');
-  await expect(page).toHaveURL(/\/explore\/architecture/);
+  await expect(page.getByRole('heading', { name: 'Architecture', exact: true })).toBeVisible();
   await page.getByRole('button', { name:'src/', exact:true }).click();
   await expect(page.getByRole('button', { name:'main.js' })).toBeVisible();
   await page.getByRole('navigation', { name:'Public repository views' }).getByText('Documentation').click();
