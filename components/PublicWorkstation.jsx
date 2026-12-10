@@ -44,7 +44,7 @@ export default function PublicWorkstation({ section = 'architecture', initialRep
   }, [repo, repos, section, path, retry]);
 
   const href = name => '/explore/' + name + (repo ? '?repo=' + encodeURIComponent(repo) : '');
-  return <AppShell><main className="min-w-0 space-y-5">
+  return <AppShell publicView><main className="min-w-0 space-y-5">
     <header className="flex flex-wrap items-end justify-between gap-3">
       <div><p className="text-sm text-zinc-400">Rexillar · Public workspace</p><h1 className="text-2xl font-semibold">{sections[section]}</h1></div>
       {repos.length > 0 && <select aria-label="Public repository" className="max-w-full rounded border border-white/15 bg-zinc-900 px-3 py-2" value={repo} onChange={e => router.push('/explore/' + section + '?repo=' + encodeURIComponent(e.target.value))}>{repos.map(name => <option key={name}>{name}</option>)}</select>}
