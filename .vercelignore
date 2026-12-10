@@ -1,0 +1,28 @@
+# Dependency and generated output
+node_modules
+.next
+.next-*
+.gradle-build
+android/.kotlin
+
+# Local configuration and credentials
+.env
+.env.*
+atlas-credentials.env
+client_secret_*.json
+*.pem
+*.key
+*.secret
+
+# Local tooling, VCS metadata, and binary artifacts
+.git
+.vercel
+*.log
+*.apk
+*.tgz
+*.tar.gz
+coverage
+.cache
+*.db
+*.sqlite
+*.sqlite3

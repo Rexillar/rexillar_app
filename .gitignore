@@ -95,3 +95,4 @@ android/.kotlin/
 # Build artifacts
 *.tgz
 *.tar.gz
+.vercel
