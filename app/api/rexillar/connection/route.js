@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
-import { requireSession } from '@/lib/require-session';
+import { requireWorkspaceSession } from '@/lib/workspace-session';
 import { github, memberFor, requireMaintainer, REXILLAR_ORG } from '@/lib/rexillar';
 import WorkspaceIntegration from '@/models/WorkspaceIntegration';
 
@@ -11,7 +11,7 @@ function configured() {
 }
 
 export async function GET(request) {
-  const { session, response } = await requireSession(request);
+  const { session, response } = await requireWorkspaceSession(request);
   if (response) return response;
   try {
     await dbConnect();
@@ -39,7 +39,7 @@ export async function GET(request) {
 }
 
 export async function PUT(request) {
-  const { session, response } = await requireSession(request);
+  const { session, response } = await requireWorkspaceSession(request);
   if (response) return response;
   try {
     await dbConnect();

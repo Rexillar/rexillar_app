@@ -39,3 +39,7 @@ Issue #2 adds a pull-request check that installs dependencies from the lockfile,
 3. Integration diagnostic screen: selected repositories, last successful sync, permissions/token error class, and recovery actions.
 4. GitHub App installation-token implementation: replace the manually supplied token flow.
 5. Release/review data: only after check and review data are actually synchronized.
+
+## Contributor admission (#7)
+
+New and previously provisioned contributors need administrator approval in Settings. Approval records the administrator and timestamp. An administrator listed in REXILLAR_ADMIN_EMAILS must sign in again with a verified GitHub email. Existing maintainers retain their role. Pending contributors can use personal account functions.

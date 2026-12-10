@@ -22,7 +22,7 @@ async function getValidSession(token) {
 }
 
 async function renewSession(payload) {
-  return new SignJWT({ email: payload.email, name: payload.name, githubLogin: payload.githubLogin || '' })
+  return new SignJWT({ githubEmailVerified: payload.githubEmailVerified === true, email: payload.email, name: payload.name, githubLogin: payload.githubLogin || '' })
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuer('ops')
     .setAudience('ops-web')

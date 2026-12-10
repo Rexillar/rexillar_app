@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
 import { requireMaintainer, REXILLAR_ORG } from '@/lib/rexillar';
-import { requireSession } from '@/lib/require-session';
+import { requireWorkspaceSession } from '@/lib/workspace-session';
 import OrganizationProject from '@/models/OrganizationProject';
 import WorkspaceIntegration from '@/models/WorkspaceIntegration';
 
@@ -11,13 +11,13 @@ const healthStates = new Set(['ON_TRACK', 'AT_RISK', 'BLOCKED', 'UNKNOWN']);
 function validId(id) { return mongoose.isValidObjectId(id); }
 
 export async function GET(request, { params }) {
-  const { response } = await requireSession(request); if (response) return response;
+  const { response } = await requireWorkspaceSession(request); if (response) return response;
   if (!validId(params.id)) return NextResponse.json({ success: false, error: 'Project not found.' }, { status: 404 });
   try { await dbConnect(); const project = await OrganizationProject.findOne({ _id: params.id, organization: REXILLAR_ORG }).lean(); if (!project) return NextResponse.json({ success: false, error: 'Project not found.' }, { status: 404 }); return NextResponse.json({ success: true, data: project }); } catch (error) { return NextResponse.json({ success: false, error: error.message }, { status: 500 }); }
 }
 
 export async function PATCH(request, { params }) {
-  const { session, response } = await requireSession(request); if (response) return response;
+  const { session, response } = await requireWorkspaceSession(request); if (response) return response;
   if (!validId(params.id)) return NextResponse.json({ success: false, error: 'Project not found.' }, { status: 404 });
   try {
     await dbConnect(); await requireMaintainer(session); const body = await request.json(); const update = {};

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import dbConnect from '@/lib/mongodb'; import { requireSession } from '@/lib/require-session'; import { github, memberFor, REXILLAR_ORG } from '@/lib/rexillar'; import GitHubRecord from '@/models/GitHubRecord'; import WorkspaceIntegration from '@/models/WorkspaceIntegration';
+import dbConnect from '@/lib/mongodb'; import { requireWorkspaceSession } from '@/lib/workspace-session'; import { github, memberFor, REXILLAR_ORG } from '@/lib/rexillar'; import GitHubRecord from '@/models/GitHubRecord'; import WorkspaceIntegration from '@/models/WorkspaceIntegration';
 export const runtime = 'nodejs';
-export async function POST(request) { const { session, response } = await requireSession(request); if (response) return response; try {
+export async function POST(request) { const { session, response } = await requireWorkspaceSession(request); if (response) return response; try {
   await dbConnect(); const member = await memberFor(session); if (!['ADMIN', 'MAINTAINER'].includes(member.role)) return NextResponse.json({ success:false, error:'Maintainer permission required.' }, { status:403 });
   const integration = await WorkspaceIntegration.findOne({ key: 'rexillar-github' }).lean(); const allRepos = await github(`/orgs/${REXILLAR_ORG}/repos?per_page=100&type=all`); const selected = integration?.selectedRepositories || []; const repos = selected.length ? allRepos.filter(repo => selected.includes(repo.name)) : allRepos; let saved = 0;
   for (const repo of repos) { const [issues, pulls] = await Promise.all([github(`/repos/${REXILLAR_ORG}/${repo.name}/issues?state=open&per_page=100`), github(`/repos/${REXILLAR_ORG}/${repo.name}/pulls?state=open&per_page=100`)]);

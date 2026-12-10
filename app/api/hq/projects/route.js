@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
 import { memberFor, requireMaintainer, REXILLAR_ORG } from '@/lib/rexillar';
-import { requireSession } from '@/lib/require-session';
+import { requireWorkspaceSession } from '@/lib/workspace-session';
 import OrganizationProject from '@/models/OrganizationProject';
 import WorkspaceIntegration from '@/models/WorkspaceIntegration';
 
@@ -10,7 +10,7 @@ const healthStates = new Set(['ON_TRACK', 'AT_RISK', 'BLOCKED', 'UNKNOWN']);
 const cleanIdentifier = value => String(value || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
 
 export async function GET(request) {
-  const { session, response } = await requireSession(request); if (response) return response;
+  const { session, response } = await requireWorkspaceSession(request); if (response) return response;
   try {
     await dbConnect(); const member = await memberFor(session); const status = new URL(request.url).searchParams.get('status');
     const filter = { organization: REXILLAR_ORG, ...(statuses.has(status) ? { status } : {}) };
@@ -21,7 +21,7 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
-  const { session, response } = await requireSession(request); if (response) return response;
+  const { session, response } = await requireWorkspaceSession(request); if (response) return response;
   try {
     await dbConnect(); const member = await requireMaintainer(session); const body = await request.json();
     const name = String(body.name || '').trim(); const identifier = cleanIdentifier(body.identifier); const description = String(body.description || '').trim();
