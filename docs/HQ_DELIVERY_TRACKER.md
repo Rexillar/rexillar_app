@@ -39,3 +39,4 @@ Issue #2 adds a pull-request check that installs dependencies from the lockfile,
 3. Integration diagnostic screen: selected repositories, last successful sync, permissions/token error class, and recovery actions.
 4. GitHub App installation-token implementation: replace the manually supplied token flow.
 5. Release/review data: only after check and review data are actually synchronized.
+- #9. The privacy page wraps long identifiers on narrow viewports.

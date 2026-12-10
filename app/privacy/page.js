@@ -9,7 +9,7 @@ const sectionStyle = { marginTop: 28 };
 
 export default function PrivacyPage() {
   return (
-    <main style={{ maxWidth: 820, margin: '0 auto', padding: '56px 24px 80px', color: 'var(--text-primary)', lineHeight: 1.7 }}>
+    <main style={{ maxWidth: 820, margin: '0 auto', padding: '56px 24px 80px', color: 'var(--text-primary)', lineHeight: 1.7, overflowWrap: 'anywhere' }}>
       <Link href="/login" style={{ color: 'var(--accent)', textDecoration: 'none', fontSize: 14 }}>← Back to OPS</Link>
       <h1 style={{ fontSize: 36, margin: '24px 0 8px' }}>Privacy Policy</h1>
       <p style={{ color: 'var(--text-secondary)' }}>Effective date: October 4, 2026 · Applies to OPS at ops.mohitrajsinh.me</p>
