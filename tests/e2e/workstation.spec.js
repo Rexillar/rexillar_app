@@ -1,5 +1,221 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { SignJWT } from 'jose';
+
+const SESSION_SECRET = process.env.SESSION_SECRET || 'ci-placeholder-session-secret-32chars';
+
+async function createTestSessionCookie(overrides = {}) {
+  const secret = new TextEncoder().encode(SESSION_SECRET);
+  return new SignJWT({
+    email: overrides.email || 'maintainer@rexillar.dev',
+    name: overrides.name || 'Rexillar Maintainer',
+    githubLogin: overrides.githubLogin || 'mohitrajsinh',
+  })
+    .setProtectedHeader({ alg: 'HS256' })
+    .setIssuer('ops')
+    .setAudience('ops-web')
+    .setSubject(overrides.userId || '507f1f77bcf86cd799439011')
+    .setIssuedAt()
+    .setExpirationTime('1d')
+    .sign(secret);
+}
+
+async function mockAuthenticatedWorkspace(page, { admissionStatus = 'ADMITTED', role = 'ADMIN' } = {}) {
+  await page.route('**/api/auth/me', async route => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        success: true,
+        user: {
+          id: '507f1f77bcf86cd799439011',
+          email: 'maintainer@rexillar.dev',
+          name: 'Rexillar Maintainer',
+          githubLogin: 'mohitrajsinh',
+        },
+      }),
+    });
+  });
+
+  await page.route('**/api/hq/**', async route => {
+    const url = route.request().url();
+    if (admissionStatus !== 'ADMITTED') {
+      await route.fulfill({
+        status: 403,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: false,
+          error:
+            admissionStatus === 'REVOKED'
+              ? 'Workspace access has been revoked by an administrator.'
+              : 'Workspace admission is pending administrator approval.',
+        }),
+      });
+      return;
+    }
+
+    if (url.includes('/api/hq/git/tree')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          repo: 'rexillar_app',
+          ref: 'main',
+          tree: [
+            { path: 'README.md', type: 'blob', size: 1024 },
+            { path: 'app/hq/page.js', type: 'blob', size: 2048 },
+          ],
+          branches: [{ name: 'main', protected: true }],
+        }),
+      });
+      return;
+    }
+
+    if (url.includes('/api/hq/git')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          org: 'Rexillar',
+          repos: [{ name: 'rexillar_app', fullName: 'Rexillar/rexillar_app', defaultBranch: 'main' }],
+          repo: 'rexillar_app',
+          branches: [{ name: 'main', protected: true }],
+          commits: [
+            {
+              sha: 'cb293be1234567890abcdef1234567890abcdef12',
+              shortSha: 'cb293be',
+              message: 'Distinguish project loading, error and empty states (#1)',
+              author: 'mohitrajsinh',
+              date: '2026-12-10T12:00:00Z',
+              parents: [],
+              branches: ['main'],
+            },
+          ],
+        }),
+      });
+      return;
+    }
+
+    if (url.includes('/api/hq/architecture')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          org: 'Rexillar',
+          repo: 'rexillar_app',
+          repos: [{ name: 'rexillar_app' }],
+          commitSha: 'cb293be',
+          scannedAt: '2026-12-10T12:00:00Z',
+          nodes: [
+            {
+              id: 'next',
+              label: 'Next.js App Router',
+              category: 'Client',
+              version: '14.2.35',
+              evidenceFile: 'package.json',
+              confidence: 'verified',
+              layer: 'Client',
+            },
+          ],
+          edges: [],
+        }),
+      });
+      return;
+    }
+
+    if (url.includes('/api/hq/docs')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          org: 'Rexillar',
+          repo: 'rexillar_app',
+          repos: [{ name: 'rexillar_app' }],
+          files: [{ path: 'README.md', title: 'README.md', sha: 'abc123' }],
+          drafts: [],
+          canPublish: role === 'ADMIN' || role === 'MAINTAINER',
+        }),
+      });
+      return;
+    }
+
+    if (url.includes('/api/hq/context')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          org: 'Rexillar',
+          repo: 'rexillar_app',
+          summary: { projects: 1, issuesAndPrs: 2, docs: 1 },
+          relationships: [
+            {
+              type: 'Project',
+              verification: 'verified',
+              title: 'REXILLAR_APP · Rexillar HQ',
+              status: 'Open',
+            },
+          ],
+        }),
+      });
+      return;
+    }
+
+    if (url.includes('/api/hq/members')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          members: [
+            {
+              userId: '507f1f77bcf86cd799439011',
+              email: 'maintainer@rexillar.dev',
+              githubLogin: 'mohitrajsinh',
+              role,
+              admissionStatus,
+            },
+          ],
+        }),
+      });
+      return;
+    }
+
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ success: true, projects: [], items: [], tasks: [], decisions: [], deliveries: [] }),
+    });
+  });
+
+  await page.route('**/api/rexillar/**', async route => {
+    if (admissionStatus !== 'ADMITTED') {
+      await route.fulfill({
+        status: 403,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: false, error: 'Workspace admission is pending administrator approval.' }),
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        success: true,
+        connected: true,
+        org: 'Rexillar',
+        repos: [{ name: 'rexillar_app', fullName: 'Rexillar/rexillar_app' }],
+        issues: [],
+        triage: [],
+        messages: [],
+      }),
+    });
+  });
+}
 
 const VIEWPORTS = [
   { name: 'mobile-390', width: 390, height: 844 },
@@ -56,5 +272,93 @@ test.describe('P1 Responsive Layout & Accessibility (axe-core)', () => {
 
     const critical = results.violations.filter(v => v.impact === 'critical');
     expect(critical).toEqual([]);
+  });
+});
+
+test.describe('P0/P1 Authenticated Workstation, Isolation & Accessibility Gates', () => {
+  test('rejects tampered ops_session cookie on protected routes and APIs', async ({ page, context }) => {
+    await context.addCookies([
+      {
+        name: 'ops_session',
+        value: 'tampered.jwt.token',
+        domain: '127.0.0.1',
+        path: '/',
+      },
+    ]);
+
+    await page.goto('/hq');
+    await expect(page).toHaveURL(/\/login/);
+
+    const apiRes = await page.request.get('/api/hq/projects');
+    expect(apiRes.status()).toBe(401);
+  });
+
+  test('renders authenticated HQ workstations with zero horizontal overflow across mobile, tablet, and desktop', async ({
+    page,
+    context,
+  }) => {
+    const token = await createTestSessionCookie();
+    await context.addCookies([
+      {
+        name: 'ops_session',
+        value: token,
+        domain: '127.0.0.1',
+        path: '/',
+      },
+    ]);
+    await mockAuthenticatedWorkspace(page, { admissionStatus: 'ADMITTED', role: 'ADMIN' });
+
+    const routes = ['/hq', '/hq/git', '/hq/architecture', '/hq/docs', '/hq/members'];
+    const testViewports = [VIEWPORTS[0], VIEWPORTS[1], VIEWPORTS[2]];
+
+    for (const vp of testViewports) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      for (const route of routes) {
+        await page.goto(route);
+        await page.waitForLoadState('networkidle');
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth > window.innerWidth,
+        );
+        expect(overflow, `Horizontal overflow on ${route} at ${vp.name}`).toBe(false);
+      }
+    }
+  });
+
+  test('opens Context Graph inspector on mobile without horizontal overflow', async ({ page, context }) => {
+    const token = await createTestSessionCookie();
+    await context.addCookies([
+      { name: 'ops_session', value: token, domain: '127.0.0.1', path: '/' },
+    ]);
+    await mockAuthenticatedWorkspace(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/hq/git');
+
+    const contextBtn = page.getByRole('button', { name: /Context Graph/i }).first();
+    await contextBtn.click();
+    await expect(page.getByText('Engineering Context Graph')).toBeVisible();
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(overflow).toBe(false);
+  });
+
+  test('authenticated workstations pass axe-core WCAG 2A/2AA critical checks', async ({ page, context }) => {
+    const token = await createTestSessionCookie();
+    await context.addCookies([
+      { name: 'ops_session', value: token, domain: '127.0.0.1', path: '/' },
+    ]);
+    await mockAuthenticatedWorkspace(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    for (const route of ['/hq', '/hq/git', '/hq/architecture', '/hq/docs']) {
+      await page.goto(route);
+      await page.waitForLoadState('networkidle');
+      const results = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa'])
+        .analyze();
+      const critical = results.violations.filter(v => v.impact === 'critical');
+      expect(critical, `Critical axe violations on ${route}`).toEqual([]);
+    }
   });
 });

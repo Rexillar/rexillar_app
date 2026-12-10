@@ -19,7 +19,8 @@ vi.mock('@/models/WorkspaceMember', () => ({
 vi.mock('@/models/GitHubRecord', () => ({ default: {} }));
 vi.mock('@/models/WorkspaceIntegration', () => ({ default: {} }));
 
-import { memberFor, requireMaintainer, webhookValid, WorkspaceAccessError } from '@/lib/rexillar';
+import { createSession, verifySession } from '@/lib/auth';
+import { memberFor, requireMaintainer, resolveMembership, webhookValid, WorkspaceAccessError } from '@/lib/rexillar';
 import { validateDocPath } from '@/app/api/hq/docs/route';
 
 describe('P0 Security: Webhook HMAC Verification', () => {
@@ -124,5 +125,57 @@ describe('P0 Security: Strict Workspace Admission & RBAC', () => {
     await expect(
       requireMaintainer({ userId: 'u4', email: 'contrib@example.com' }),
     ).rejects.toThrow('Maintainer permission required.');
+  });
+
+  it('allows MAINTAINER and ADMIN for maintainer-only actions', async () => {
+    mockFindOne.mockResolvedValueOnce({
+      userId: 'u6',
+      role: 'MAINTAINER',
+      admissionStatus: 'ADMITTED',
+      githubLogin: 'maint',
+    });
+
+    const maint = await requireMaintainer({ userId: 'u6', email: 'maint@example.com' });
+    expect(maint.role).toBe('MAINTAINER');
+  });
+
+  it('auto-admits the first user as ADMIN when workspace has zero existing members', async () => {
+    process.env.REXILLAR_ADMIN_EMAILS = '';
+    process.env.REXILLAR_ADMIN_LOGINS = '';
+    mockCountDocuments.mockResolvedValueOnce(0);
+    mockFindOneAndUpdate.mockResolvedValueOnce({
+      userId: 'u-first',
+      role: 'ADMIN',
+      admissionStatus: 'ADMITTED',
+    });
+
+    const member = await resolveMembership({ userId: 'u-first', email: 'founder@example.com', githubLogin: 'founder' });
+    expect(member.role).toBe('ADMIN');
+    expect(member.admissionStatus).toBe('ADMITTED');
+  });
+});
+
+describe('P0 Security: Session JWT Verification', () => {
+  beforeEach(() => {
+    process.env.SESSION_SECRET = 'test-session-secret-minimum-32-chars-ok';
+  });
+
+  it('verifies valid signed session tokens and rejects tampered or empty tokens', async () => {
+    const token = await createSession({
+      _id: 'user-123',
+      primaryEmail: 'dev@rexillar.dev',
+      displayName: 'Dev User',
+      githubLogin: 'devuser',
+    });
+    const verified = await verifySession(token);
+    expect(verified).toEqual({
+      userId: 'user-123',
+      email: 'dev@rexillar.dev',
+      name: 'Dev User',
+      githubLogin: 'devuser',
+    });
+
+    expect(await verifySession('')).toBeNull();
+    expect(await verifySession(`${token}tampered`)).toBeNull();
   });
 });
