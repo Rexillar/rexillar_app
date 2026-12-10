@@ -43,7 +43,7 @@ const DEFAULT_FEATURE_KEYS = [
   'Academic & Startup Workflow'
 ];
 
-export default function anyrisePage() {
+export default function AnyrisePage() {
   const [activeTab, setActiveTab] = useState('research'); // 'research' | 'competitors' | 'matrix' | 'positioning'
 
   // Research State

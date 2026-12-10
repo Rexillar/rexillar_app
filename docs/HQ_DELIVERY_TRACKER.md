@@ -6,6 +6,8 @@ The target architecture is deliberately being delivered as connected vertical sl
 
 ## Current implementation
 
+Issue #2 adds a pull-request check that installs dependencies from the lockfile, runs ESLint, builds the application and runs HTTP checks against the production server. The repository currently contains JavaScript, with no standalone type-check script. The workflow invokes that script when one is added. The public smoke covers the landing page, demo and login. Signed-in persistence and role isolation require separate coverage.
+
 | Area | State | Evidence |
 | --- | --- | --- |
 | Public product entry and deterministic demo | Implemented | `/`, `/demo`, `ProductPreview` |
