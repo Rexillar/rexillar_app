@@ -104,6 +104,9 @@ export default function ContextInspector({ open, onClose }) {
                     <Link href="/hq/architecture" onClick={onClose}>
                       <Badge tone="accent"><Network size={11} /> Architecture Map</Badge>
                     </Link>
+                    <Link href="/hq/impact" onClick={onClose}>
+                      <Badge tone="warning">Change Impact</Badge>
+                    </Link>
                   </div>
 
                   <div className="space-y-2">

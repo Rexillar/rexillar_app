@@ -143,6 +143,36 @@ async function mockAuthenticatedWorkspace(page, { admissionStatus = 'ADMITTED', 
       return;
     }
 
+    if (url.includes('/api/hq/impact')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          data: {
+            organization: 'Rexillar',
+            repository: 'rexillar_app',
+            availableRepos: ['rexillar_app'],
+            recentCommits: [{ sha: 'cb293be1234567890abcdef1234567890abcdef12', shortSha: 'cb293be', message: 'Test commit', author: 'mohitrajsinh' }],
+            openPrs: [],
+            target: { kind: 'commit', title: 'cb293be · Test commit', sha: 'cb293be', url: 'https://github.com/Rexillar/rexillar_app' },
+            checks: [{ name: 'quality-gates', status: 'completed', conclusion: 'success' }],
+            report: {
+              changedFiles: [{ filename: 'lib/auth.js', status: 'modified', additions: 5, deletions: 2, layers: ['Backend'], securitySensitive: true, reasons: ['Auth boundary'] }],
+              affectedLayers: ['Backend'],
+              directlyAffected: [{ id: 'backend-auth', name: 'JOSE Session & OAuth', category: 'Backend', provenance: 'verified', relationship: 'MODIFIES', reason: 'Directly modifies lib/auth.js' }],
+              potentiallyImpacted: [],
+              securitySensitiveFiles: ['lib/auth.js'],
+              docReviewCandidates: [{ path: 'docs/SECURITY_ARCHITECTURE.md', reason: 'Security boundary modified' }],
+              testCandidates: [{ path: 'tests/security.test.js', reason: 'Security-sensitive file modified' }],
+              releaseReadiness: 'security-review-required',
+            },
+          },
+        }),
+      });
+      return;
+    }
+
     if (url.includes('/api/hq/context')) {
       await route.fulfill({
         status: 200,
@@ -308,7 +338,7 @@ test.describe('P0/P1 Authenticated Workstation, Isolation & Accessibility Gates'
     ]);
     await mockAuthenticatedWorkspace(page, { admissionStatus: 'ADMITTED', role: 'ADMIN' });
 
-    const routes = ['/hq', '/hq/git', '/hq/architecture', '/hq/docs', '/hq/members'];
+    const routes = ['/hq', '/hq/git', '/hq/architecture', '/hq/impact', '/hq/docs', '/hq/members'];
     const testViewports = [VIEWPORTS[0], VIEWPORTS[1], VIEWPORTS[2]];
 
     for (const vp of testViewports) {
@@ -351,7 +381,7 @@ test.describe('P0/P1 Authenticated Workstation, Isolation & Accessibility Gates'
     await mockAuthenticatedWorkspace(page);
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    for (const route of ['/hq', '/hq/git', '/hq/architecture', '/hq/docs']) {
+    for (const route of ['/hq', '/hq/git', '/hq/architecture', '/hq/impact', '/hq/docs']) {
       await page.goto(route);
       await page.waitForLoadState('networkidle');
       const results = await new AxeBuilder({ page })

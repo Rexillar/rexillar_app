@@ -24,6 +24,7 @@ import {
   Rocket,
   Search,
   Settings,
+  ShieldAlert,
   StickyNote,
   Users,
   X,
@@ -41,6 +42,7 @@ const engineering = { href: '/rexillar?view=issues', label: 'Issues & PRs', icon
 const delivery = { href: '/hq/delivery', label: 'Delivery', icon: Rocket };
 const workstream = { href: '/team', label: 'Workstream', icon: MessageSquare };
 const architecture = { href: '/hq/architecture', label: 'Architecture', icon: Network };
+const impactStation = { href: '/hq/impact', label: 'Change Impact', icon: ShieldAlert };
 const docsStation = { href: '/hq/docs', label: 'Git Docs', icon: BookOpen };
 const knowledge = { href: '/hq/knowledge', label: 'Knowledge', icon: BookOpen };
 const decisions = { href: '/hq/decisions', label: 'Decisions', icon: StickyNote };
@@ -50,13 +52,13 @@ const personal = { href: '/personal', label: 'Personal', icon: StickyNote };
 const settings = { href: '/account', label: 'Settings', icon: Settings };
 
 const desktopSections = [
-  ['Stations', [overview, gitStation, projects, architecture, delivery, docsStation, members, planner]],
+  ['Stations', [overview, gitStation, projects, architecture, impactStation, delivery, docsStation, members, planner]],
   ['Execution & Docs', [work, engineering, workstream, knowledge, decisions]],
   ['System', [diagnostics, personal, settings]],
 ];
 const mobileTabs = [{ ...overview, label: 'Home' }, gitStation, projects, work];
-const moreTabs = [architecture, delivery, docsStation, members, planner, engineering, workstream, knowledge, decisions, diagnostics, personal, settings];
-const allDestinations = [overview, gitStation, projects, architecture, delivery, docsStation, members, planner, work, engineering, workstream, knowledge, decisions, diagnostics, personal, settings];
+const moreTabs = [architecture, impactStation, delivery, docsStation, members, planner, engineering, workstream, knowledge, decisions, diagnostics, personal, settings];
+const allDestinations = [overview, gitStation, projects, architecture, impactStation, delivery, docsStation, members, planner, work, engineering, workstream, knowledge, decisions, diagnostics, personal, settings];
 
 const NAV_SPRING = { type: 'spring', stiffness: 450, damping: 35, mass: 0.8 };
 const SHEET_SPRING = { type: 'spring', stiffness: 380, damping: 32 };
