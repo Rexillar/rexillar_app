@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ExternalLink, Filter, RefreshCw } from 'lucide-react';
 import AppShell from '@/components/AppShell';
@@ -16,7 +16,7 @@ export default function HqQueueView({ kind }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const query = new URLSearchParams({ kind });
@@ -32,9 +32,9 @@ export default function HqQueueView({ kind }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [kind, repo]);
 
-  useEffect(() => { load(); }, [repo]);
+  useEffect(() => { load(); }, [load]);
 
   const reviewRequested = useMemo(
     () => records.filter(item => item.requestedReviewers?.length),

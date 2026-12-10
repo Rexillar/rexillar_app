@@ -16,12 +16,17 @@ vi.mock('@/models/WorkspaceMember', () => ({
   },
 }));
 
+const mockIntegrationFindOne = vi.fn();
 vi.mock('@/models/GitHubRecord', () => ({ default: {} }));
-vi.mock('@/models/WorkspaceIntegration', () => ({ default: {} }));
+vi.mock('@/models/WorkspaceIntegration', () => ({
+  default: {
+    findOne: (...args) => mockIntegrationFindOne(...args),
+  },
+}));
 
 import { createSession, verifySession } from '@/lib/auth';
-import { memberFor, requireMaintainer, resolveMembership, webhookValid, WorkspaceAccessError } from '@/lib/rexillar';
-import { validateDocPath } from '@/app/api/hq/docs/route';
+import { getActiveOrg, memberFor, requireMaintainer, resolveMembership, webhookValid, WorkspaceAccessError } from '@/lib/rexillar';
+import { validateDocPath } from '@/lib/docs-path';
 
 describe('P0 Security: Webhook HMAC Verification', () => {
   beforeEach(() => {
@@ -177,5 +182,56 @@ describe('P0 Security: Session JWT Verification', () => {
 
     expect(await verifySession('')).toBeNull();
     expect(await verifySession(`${token}tampered`)).toBeNull();
+  });
+});
+
+describe('P0 Security: Role Boundaries & Org Context Isolation', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    process.env.REXILLAR_ADMIN_EMAILS = 'admin@rexillar.dev';
+    process.env.REXILLAR_ADMIN_LOGINS = '';
+    mockCountDocuments.mockResolvedValue(1);
+  });
+
+  it('rejects unauthenticated null session with 401 WorkspaceAccessError', async () => {
+    await expect(resolveMembership(null)).rejects.toThrow('Authentication required.');
+    await expect(resolveMembership({})).rejects.toThrow('Authentication required.');
+  });
+
+  it('blocks READ members from maintainer-only actions and allows ADMIN', async () => {
+    mockFindOne.mockResolvedValueOnce({
+      userId: 'u-read',
+      role: 'READ',
+      admissionStatus: 'ADMITTED',
+      githubLogin: 'reader',
+    });
+    await expect(
+      requireMaintainer({ userId: 'u-read', email: 'reader@rexillar.dev' }),
+    ).rejects.toThrow('Maintainer permission required.');
+
+    mockFindOne.mockResolvedValueOnce({
+      userId: 'u-admin',
+      role: 'ADMIN',
+      admissionStatus: 'ADMITTED',
+      githubLogin: 'owner',
+    });
+    const admin = await requireMaintainer({ userId: 'u-admin', email: 'owner@rexillar.dev' });
+    expect(admin.role).toBe('ADMIN');
+  });
+
+  it('resolves active org from workspace integration config before fallback', async () => {
+    mockIntegrationFindOne.mockReturnValueOnce({
+      select: vi.fn().mockReturnValueOnce({
+        lean: vi.fn().mockResolvedValueOnce({ organization: 'CustomOrg' }),
+      }),
+    });
+    expect(await getActiveOrg()).toBe('CustomOrg');
+
+    mockIntegrationFindOne.mockReturnValueOnce({
+      select: vi.fn().mockReturnValueOnce({
+        lean: vi.fn().mockResolvedValueOnce(null),
+      }),
+    });
+    expect(await getActiveOrg()).toBe('Rexillar');
   });
 });

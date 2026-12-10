@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, m } from 'motion/react';
 import { ExternalLink, GitBranch, Network, RefreshCw, X } from 'lucide-react';
@@ -12,7 +12,7 @@ export default function ContextInspector({ open, onClose }) {
   const [graph, setGraph] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  async function load(targetRepo = repo) {
+  const load = useCallback(async (targetRepo) => {
     setLoading(true);
     try {
       const res = await fetch(`/api/hq/context?repo=${encodeURIComponent(targetRepo)}`, { credentials: 'include' });
@@ -21,11 +21,11 @@ export default function ContextInspector({ open, onClose }) {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
     if (open) load(repo);
-  }, [open, repo]);
+  }, [open, repo, load]);
 
   return (
     <AnimatePresence>

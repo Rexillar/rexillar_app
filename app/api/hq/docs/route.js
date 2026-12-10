@@ -1,19 +1,12 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
+import { validateDocPath } from '@/lib/docs-path';
 import { fetchOrgRepos, getActiveOrg, getDefaultRepo, getGitHubAuthToken, github, memberFor } from '@/lib/rexillar';
 import { requireSession } from '@/lib/require-session';
 import DocumentationAudit from '@/models/DocumentationAudit';
 import DocumentationDraft from '@/models/DocumentationDraft';
 
 export const runtime = 'nodejs';
-
-export function validateDocPath(rawPath) {
-  const cleaned = String(rawPath || '').trim().replace(/^\/+/, '');
-  if (!cleaned || cleaned.includes('..') || cleaned.includes('\\')) return null;
-  if (cleaned === 'README.md') return cleaned;
-  if (/^docs\/[a-zA-Z0-9_.\-\/]+\.md$/.test(cleaned)) return cleaned;
-  return null;
-}
 
 export async function GET(request) {
   const { session, response } = await requireSession(request);

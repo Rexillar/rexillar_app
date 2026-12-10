@@ -81,7 +81,7 @@ export default function GitStationPage() {
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [error, setError] = useState('');
 
-  const load = useCallback(async (targetRepo = repo, targetBranch = branch) => {
+  const load = useCallback(async (targetRepo, targetBranch) => {
     setLoading(true);
     try {
       const q = new URLSearchParams({ repo: targetRepo });
@@ -91,8 +91,8 @@ export default function GitStationPage() {
       if (!json.success) throw new Error(json.error || 'Could not load Git history.');
       setData(json.data);
       setBranch(json.data.branch);
-      if (json.data.commits.length && !selectedSha) {
-        setSelectedSha(json.data.commits[0].sha);
+      if (json.data.commits.length) {
+        setSelectedSha(prev => prev || json.data.commits[0].sha);
       }
       setError('');
     } catch (err) {
@@ -100,9 +100,9 @@ export default function GitStationPage() {
     } finally {
       setLoading(false);
     }
-  }, [repo, branch, selectedSha]);
+  }, []);
 
-  useEffect(() => { load(repo, ''); }, [repo]);
+  useEffect(() => { load(repo, ''); }, [load, repo]);
 
   useEffect(() => {
     if (!selectedSha || !data?.repoName || tab !== 'dag') return;

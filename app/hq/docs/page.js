@@ -114,7 +114,7 @@ export default function DocsStationPage() {
     }
   }, [repo, filePath, editor]);
 
-  useEffect(() => { load(repo, filePath); }, [repo, filePath]);
+  useEffect(() => { load(repo, filePath); }, [load, repo, filePath]);
 
   const filteredFiles = useMemo(() => {
     const files = data?.files || [];

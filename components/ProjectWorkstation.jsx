@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { m } from 'motion/react';
 import { ArrowLeft, ExternalLink, Kanban, RefreshCw } from 'lucide-react';
@@ -35,7 +35,7 @@ export default function ProjectWorkstation({ projectId }) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const response = await fetch(`/api/hq/projects/${projectId}`, { credentials: 'include' });
@@ -48,9 +48,9 @@ export default function ProjectWorkstation({ projectId }) {
     } finally {
       setLoading(false);
     }
-  }
+  }, [projectId]);
 
-  useEffect(() => { load(); }, [projectId]);
+  useEffect(() => { load(); }, [load]);
 
   return (
     <AppShell>

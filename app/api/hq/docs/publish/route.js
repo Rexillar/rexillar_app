@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
-import { validateDocPath } from '@/app/api/hq/docs/route';
+import { validateDocPath } from '@/lib/docs-path';
 import { github, githubToken, requireMaintainer, REXILLAR_ORG } from '@/lib/rexillar';
 import { requireSession } from '@/lib/require-session';
 import DocumentationAudit from '@/models/DocumentationAudit';
