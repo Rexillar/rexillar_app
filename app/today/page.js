@@ -901,7 +901,7 @@ export default function TodayExecutionPage() {
                 }}>
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--purple)', lineHeight: 1.35 }}>
-                    Add "{drawerSearch}"
+                    Add &quot;{drawerSearch}&quot;
                   </div>
                   <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 500, marginTop: 2, lineHeight: 1.25 }}>Custom session</div>
                 </div>
@@ -1314,7 +1314,7 @@ export default function TodayExecutionPage() {
                   }}>
                     <div>
                       <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--purple)' }}>
-                        Add "{drawerSearch}"
+                        Add &quot;{drawerSearch}&quot;
                       </div>
                       <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Custom execution session</div>
                     </div>

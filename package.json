@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "test": "node --test tests/public-entry.test.cjs",
     "build:apk": "powershell -ExecutionPolicy Bypass -File ./scripts/build-apk.ps1",
     "build:apk:sh": "bash ./scripts/build-apk.sh",
     "migrate:rexillar": "node --env-file-if-exists=.env.local ./scripts/migrate-rexillar-ops.mjs"
@@ -28,5 +29,9 @@
   },
   "keywords": [],
   "author": "Mohit",
-  "license": "ISC"
+  "license": "ISC",
+  "devDependencies": {
+    "eslint": "8.57.1",
+    "eslint-config-next": "14.2.35"
+  }
 }

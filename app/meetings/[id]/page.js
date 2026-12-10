@@ -326,7 +326,7 @@ export default function MeetingDetailPage() {
                               fontWeight: 600,
                             }}
                           >
-                            Add "{peopleSearch}" as custom
+                            Add &quot;{peopleSearch}&quot; as custom
                           </button>
                         </div>
                       ) : 'Type to search people'}

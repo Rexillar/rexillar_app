@@ -228,7 +228,7 @@ function MeetingForm({ onSave, onClose, initial = {}, availablePeople = [] }) {
                                 fontWeight: 600,
                               }}
                             >
-                              Add "{peopleSearch}" as custom
+                              Add &quot;{peopleSearch}&quot; as custom
                             </button>
                           </div>
                         ) : 'Type to search people'}
@@ -357,7 +357,7 @@ function MeetingForm({ onSave, onClose, initial = {}, availablePeople = [] }) {
                                 fontWeight: 600,
                               }}
                             >
-                              Add "{followUpSearch}" as custom
+                              Add &quot;{followUpSearch}&quot; as custom
                             </button>
                           </div>
                         ) : 'Type to search people'}
