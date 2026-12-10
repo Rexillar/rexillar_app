@@ -60,7 +60,7 @@ export async function GET(request) {
       WorkspaceIntegration.findOne({ key: 'rexillar-github' }).lean(),
     ]);
 
-    if (!status && projects.length === 0) {
+    if (!status && projects.length === 0 && ['ADMIN', 'MAINTAINER'].includes(member.role)) {
       await bootstrapOrgProjects(integration);
       projects = await OrganizationProject.find(filter).sort({ updatedAt: -1 }).lean();
     }

@@ -1,3 +1,4 @@
+import { requireReadableRepository } from '@/lib/repository-reads';
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
 import { buildContextGraph } from '@/lib/context-graph';
@@ -15,6 +16,7 @@ export async function GET(request) {
     await memberFor(session);
 
     const repo = (new URL(request.url).searchParams.get('repo') || 'rexillar_app').replace(/[^a-zA-Z0-9_.-]/g, '') || 'rexillar_app';
+    await requireReadableRepository(session, 'Rexillar', repo);
     const graph = await buildContextGraph({ repo });
     return NextResponse.json({ success: true, data: graph });
   } catch (error) {

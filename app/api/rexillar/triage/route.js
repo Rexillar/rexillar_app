@@ -1,3 +1,4 @@
+import { readableRepositories } from '@/lib/repository-reads';
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
 import { requireSession } from '@/lib/require-session';
@@ -42,6 +43,9 @@ export async function GET(request) {
     if (p.get('assignee')) q.assignees = p.get('assignee');
     if (p.get('label')) q.labels = p.get('label');
 
+    const readable = await readableRepositories(session, activeOrg);
+    if (q.repository && !readable.includes(q.repository)) return NextResponse.json({ success: false, error: 'Repository access required.' }, { status: 403 });
+    q.repository ||= { $in: readable };
     const [records, members] = await Promise.all([
       GitHubRecord.find(q).select('-payload').sort({ updatedAtGitHub: -1 }).lean(),
       WorkspaceMember.find({ admissionStatus: 'ADMITTED' }).select('githubLogin role optedInSkills availability').lean(),

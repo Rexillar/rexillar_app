@@ -1,7 +1,8 @@
+import { requireRepositoryWrite } from '@/lib/github-write-access';
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
 import { validateDocPath } from '@/lib/docs-path';
-import { github, githubToken, requireMaintainer, REXILLAR_ORG } from '@/lib/rexillar';
+import { github, requireMaintainer, REXILLAR_ORG } from '@/lib/rexillar';
 import { requireSession } from '@/lib/require-session';
 import DocumentationAudit from '@/models/DocumentationAudit';
 import DocumentationDraft from '@/models/DocumentationDraft';
@@ -16,15 +17,9 @@ export async function POST(request) {
     await dbConnect();
     const member = await requireMaintainer(session);
 
-    if (!githubToken()) {
-      return NextResponse.json(
-        { success: false, error: 'GitHub write token (REXILLAR_GITHUB_TOKEN) is not configured. Draft saved locally only.' },
-        { status: 409 },
-      );
-    }
-
     const body = await request.json();
     const repo = String(body.repository || 'rexillar_app').replace(/[^a-zA-Z0-9_.-]/g, '');
+    await requireRepositoryWrite(session, repo, 'publish');
     const filePath = validateDocPath(body.filePath);
     if (!filePath) {
       return NextResponse.json({ success: false, error: 'Invalid documentation path.' }, { status: 400 });
