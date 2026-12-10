@@ -39,6 +39,10 @@ async function mockAuthenticatedWorkspace(page, { admissionStatus = 'ADMITTED', 
 
   await page.route('**/api/hq/**', async route => {
     const url = route.request().url();
+    if (new URL(url).pathname === '/api/hq/access') {
+      await route.fulfill({ json: { admitted: admissionStatus === 'ADMITTED' } });
+      return;
+    }
     if (admissionStatus !== 'ADMITTED') {
       await route.fulfill({
         status: 403,
@@ -257,7 +261,7 @@ const VIEWPORTS = [
 
 test.describe('P0 Security: Auth & Protected Route Isolation', () => {
   test('redirects signed-out users from protected HQ workstations to /login', async ({ page }) => {
-    for (const route of ['/hq', '/hq/git', '/hq/architecture', '/hq/docs', '/hq/members']) {
+    for (const route of ['/hq', '/hq/projects', '/hq/members']) {
       await page.goto(route);
       await expect(page).toHaveURL(/\/login/);
     }
@@ -412,7 +416,23 @@ test('pending contributor can explore public Git and switch to personal work', a
   await expect(page.getByRole('heading', { name: 'Explore Rexillar' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Inspect Git history' })).toHaveAttribute('href', '/rexillar/history/public-example');
   await page.goto('/hq/git');
-  await expect(page.getByRole('heading', { name: 'Explore Rexillar' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Git history' })).toBeVisible();
   await page.getByRole('combobox', { name: 'Switch workspace' }).selectOption('/personal');
   await expect(page).toHaveURL(/\/personal$/);
+});
+
+test('public architecture and docs open in-app without admission or write actions', async ({ page }) => {
+  let privateRequests = 0;
+  page.on('request', request => { if (new URL(request.url()).pathname.startsWith('/api/hq/')) privateRequests++; });
+  await page.route('https://api.github.com/orgs/Rexillar/repos?**', route => route.fulfill({ json: [{ name: 'sample', private: false, owner: {login:'Rexillar'} }] }));
+  await page.route('https://api.github.com/repos/Rexillar/sample/contents/', route => route.fulfill({ json: [{ type:'dir', name:'src', path:'src' }] }));
+  await page.route('https://api.github.com/repos/Rexillar/sample/contents/src', route => route.fulfill({ json: [{ type:'file', name:'main.js', path:'src/main.js' }] }));
+  await page.route('https://api.github.com/repos/Rexillar/sample/readme', route => route.fulfill({ json: { path:'README.md', size:12, encoding:'base64', content:Buffer.from('Public guide').toString('base64') } }));
+  await page.goto('/hq/architecture');
+  await expect(page).toHaveURL(/\/explore\/architecture/);
+  await page.getByRole('button', { name:'src/', exact:true }).click();
+  await expect(page.getByRole('button', { name:'main.js' })).toBeVisible();
+  await page.getByRole('navigation', { name:'Public repository views' }).getByText('Documentation').click();
+  await expect(page.getByText('Public guide', {exact:true})).toBeVisible();
+  expect(privateRequests).toBe(0);
 });

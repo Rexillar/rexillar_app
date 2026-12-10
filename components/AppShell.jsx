@@ -319,10 +319,10 @@ function CurrentNavigation({ collapsed }) {
   return <Navigation view={useSearchParams().get('view')} collapsed={collapsed} />;
 }
 
-export default function AppShell({ children }) {
+export default function AppShell({ children, publicView = false }) {
   const router = useRouter();
   const pathname = usePathname();
-  const activeWorkspace = pathname.startsWith('/personal') ? '/personal' : pathname.startsWith('/rexillar') ? '/rexillar' : '/hq';
+  const activeWorkspace = publicView ? '/rexillar' : pathname.startsWith('/personal') ? '/personal' : (pathname.startsWith('/rexillar') || pathname.startsWith('/explore')) ? '/rexillar' : '/hq';
   const [collapsed, setCollapsed] = useState(false);
   const [cmdkOpen, setCmdkOpen] = useState(false);
   const [contextOpen, setContextOpen] = useState(false);
@@ -388,7 +388,7 @@ export default function AppShell({ children }) {
               </button>
             </div>
 
-            <div className="flex shrink-0 items-center gap-2">
+            {!publicView && <div className="flex shrink-0 items-center gap-2">
               <button
                 type="button"
                 onClick={() => setContextOpen(true)}
@@ -405,7 +405,7 @@ export default function AppShell({ children }) {
                 <span className="h-1.5 w-1.5 rounded-full bg-[#C8F65D]" />
                 Rexillar Org
               </Link>
-            </div>
+            </div>}
           </header>
 
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-4 py-6 pb-24 md:px-8 md:py-7 md:pb-12">

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { m } from 'motion/react';
 import { ExternalLink, Plus, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
+import WorkspaceReadBoundary from '@/components/WorkspaceReadBoundary';
 import PublicRepositories from '@/components/PublicRepositories';
 import AppShell from '@/components/AppShell';
 import { Badge } from '@/components/ui/badge';
@@ -23,7 +24,7 @@ export default function OpenThreadPage() {
 
 function WorkspaceEntry() {
   const params = useSearchParams();
-  return Object.hasOwn(views, params.get('view')) ? <OpenThreadView /> : <PublicRepositories />;
+  return Object.hasOwn(views, params.get('view')) ? <WorkspaceReadBoundary publicSection={params.get('view') === 'team' ? 'contributors' : 'issues'}><OpenThreadView /></WorkspaceReadBoundary> : <PublicRepositories />;
 }
 
 function OpenThreadView() {
