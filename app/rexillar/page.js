@@ -1,22 +1,306 @@
 'use client';
-import { useEffect, useState } from 'react';
+
+import { Suspense, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { m } from 'motion/react';
+import { ExternalLink, Plus, RefreshCw } from 'lucide-react';
+import { toast } from 'sonner';
 import AppShell from '@/components/AppShell';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 
 const views = { team: 'Team Today', mywork: 'My Work', issues: 'Issues & PRs' };
 
 export default function OpenThreadPage() {
-  // The server and first browser render must agree; read the URL only after
-  // hydration so direct Team Today links never produce mismatched markup.
-  const [view, setView] = useState('mywork');
-  const [queue, setQueue] = useState({ data: [], members: [] }); const [mine, setMine] = useState({ issues: [], reviews: [], status: '' });
-  const [error, setError] = useState(''); const [loading, setLoading] = useState(true); const [creating, setCreating] = useState(false);
-  async function load() { setLoading(true); try { const [q, m] = await Promise.all([fetch('/api/rexillar/triage').then(r => r.json()), fetch('/api/rexillar/my-work').then(r => r.json())]); if (!q.success) throw new Error(q.error); setQueue(q); if (m.success) setMine(m.data); } catch (e) { setError(e.message); } finally { setLoading(false); } }
-  useEffect(() => { const requested = new URLSearchParams(window.location.search).get('view'); if (requested && views[requested]) setView(requested); load(); }, []);
-  async function sync() { const r = await fetch('/api/rexillar/sync', { method: 'POST' }); const j = await r.json(); if (!j.success) { setError(j.error); return; } load(); }
-  async function assign(record, assignee) { if (!window.confirm(`Assign ${record.repository} #${record.number} to ${assignee}? GitHub will be updated.`)) return; const r = await fetch('/api/rexillar/assign', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ repository: record.repository, issueNumber: record.number, assignee }) }); const j = await r.json(); if (!j.success) { setError(`GitHub rejected the assignment. Owner unchanged: ${j.error}`); return; } load(); }
-  const records = queue.data || []; const team = records.filter(r => r.kind === 'issue' && (!r.assignees?.length || r.labels?.some(l => /block|urgent|release/i.test(l)))); const repos = [...new Set(records.map(r => r.repository))];
-  const displayed = view === 'mywork' ? [...mine.issues.map(r => ({ ...r, recommendation: { reason: 'Assigned issue' } })), ...mine.reviews.map(r => ({ ...r, recommendation: { reason: 'Review requested' } }))] : view === 'team' ? team : records;
-  return <AppShell><div className="page-header"><div><div className="section-label">OPEN THREAD · REXILLAR</div><h1 className="page-title">{views[view]}</h1><p className="page-subtitle">{view === 'team' ? 'Unassigned priority work, blockers, and reviews.' : view === 'mywork' ? 'Your assigned issues, reviews, and blockers.' : 'Cross-repository GitHub work with transparent triage.'}</p></div><button className="btn btn-primary btn-sm" onClick={sync}>Refresh GitHub</button></div><div className="filter-row">{Object.entries(views).map(([id, label]) => <button key={id} className={`filter-chip ${view === id ? 'active' : ''}`} onClick={() => setView(id)}>{label}</button>)}{view === 'issues' && <button className="btn btn-secondary btn-sm" onClick={() => setCreating(v => !v)}>Create issue</button>}</div>{error && <div className="card" role="alert" style={{ padding: 12, color: 'var(--red)', marginBottom: 12 }}>{error}</div>}{creating && <CreateIssue repos={repos} done={() => { setCreating(false); load(); }} fail={setError} />}{loading ? <div className="loading-state"><div className="spinner" /></div> : <Queue records={displayed} members={view === 'mywork' ? [] : queue.members || []} assign={assign} empty={mine.status} />}</AppShell>;
+  return (
+    <Suspense fallback={<AppShell><p className="text-xs text-zinc-400" role="status">Loading workspace…</p></AppShell>}>
+      <OpenThreadView />
+    </Suspense>
+  );
 }
-function Queue({ records, members, assign, empty }) { if (!records.length) return <div className="empty-state"><div className="empty-state-title">No matching GitHub work</div><div className="empty-state-desc">{empty || 'Refresh after configuring the GitHub App.'}</div></div>; return <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>{records.map(r => <div className="card" key={r._id} style={{ padding: 14 }}><a href={r.url} target="_blank" rel="noreferrer" style={{ color: 'var(--text)', fontWeight: 700 }}>{r.repository} #{r.number} · {r.title}</a><div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 5 }}>{r.recommendation?.reason || 'GitHub work'} · owner: {r.assignees?.join(', ') || 'unassigned'} · next action: {r.assignees?.length ? 'continue or review' : 'choose an owner'}</div>{!r.assignees?.length && members.filter(m => m.githubLogin).map(m => <button className="btn btn-secondary btn-sm" style={{ marginTop: 8, marginRight: 6 }} key={m.githubLogin} title={`Skills: ${m.skills?.join(', ') || 'unknown'}; availability: ${m.availability || 'unknown'}; workload: ${m.workload}`} onClick={() => assign(r, m.githubLogin)}>Assign {m.githubLogin} · {m.workload} open</button>)}</div>)}</div>; }
-function CreateIssue({ repos, done, fail }) { const [form, setForm] = useState({ repository: repos[0] || '', title: '', body: '' }); async function submit(e) { e.preventDefault(); const r = await fetch('/api/rexillar/issues', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) }); const j = await r.json(); if (!j.success) { fail(j.error); return; } done(); } return <form className="card" onSubmit={submit} style={{ padding: 14, marginBottom: 12 }}><select className="input select" required value={form.repository} onChange={e => setForm({ ...form, repository: e.target.value })}><option value="">Repository</option>{repos.map(v => <option key={v}>{v}</option>)}</select><input className="input" required placeholder="Issue title" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} style={{ marginTop: 8 }} /><textarea className="input textarea" placeholder="Outcome and acceptance criteria" value={form.body} onChange={e => setForm({ ...form, body: e.target.value })} style={{ marginTop: 8 }} /><button className="btn btn-primary btn-sm" style={{ marginTop: 8 }}>Create GitHub issue</button></form>; }
+
+function OpenThreadView() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const requested = searchParams.get('view');
+  const view = Object.hasOwn(views, requested) ? requested : 'mywork';
+
+  function setView(nextView) {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('view', nextView);
+    router.replace(`/rexillar?${params}`, { scroll: false });
+  }
+
+  const [queue, setQueue] = useState({ data: [], members: [] });
+  const [mine, setMine] = useState({ issues: [], reviews: [], status: '' });
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
+  const [creating, setCreating] = useState(false);
+
+  async function load() {
+    setLoading(true);
+    try {
+      const [q, mData] = await Promise.all([
+        fetch('/api/rexillar/triage').then(r => r.json()),
+        fetch('/api/rexillar/my-work').then(r => r.json()),
+      ]);
+      if (!q.success) throw new Error(q.error);
+      setQueue(q);
+      if (mData.success) setMine(mData.data);
+      setError('');
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => { load(); }, []);
+
+  async function sync() {
+    setSyncing(true);
+    try {
+      const r = await fetch('/api/rexillar/sync', { method: 'POST' });
+      const j = await r.json();
+      if (!j.success) {
+        toast.error(j.error);
+        setError(j.error);
+        return;
+      }
+      toast.success(`Synced ${j.data?.records ?? 0} GitHub records`);
+      await load();
+    } finally {
+      setSyncing(false);
+    }
+  }
+
+  async function assign(record, assignee) {
+    if (!window.confirm(`Assign ${record.repository} #${record.number} to ${assignee}? GitHub will be updated.`)) return;
+    const r = await fetch('/api/rexillar/assign', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ repository: record.repository, issueNumber: record.number, assignee }),
+    });
+    const j = await r.json();
+    if (!j.success) {
+      toast.error(`GitHub rejected assignment: ${j.error}`);
+      setError(`GitHub rejected the assignment. Owner unchanged: ${j.error}`);
+      return;
+    }
+    toast.success(`Assigned #${record.number} to @${assignee}`);
+    load();
+  }
+
+  const records = queue.data || [];
+  const team = records.filter(r => r.kind === 'issue' && (!r.assignees?.length || r.labels?.some(l => /block|urgent|release/i.test(l))));
+  const repos = [...new Set(records.map(r => r.repository))];
+  const displayed = view === 'mywork'
+    ? [
+        ...mine.issues.map(r => ({ ...r, recommendation: { reason: 'Assigned issue' } })),
+        ...mine.reviews.map(r => ({ ...r, recommendation: { reason: 'Review requested' } })),
+      ]
+    : view === 'team' ? team : records;
+
+  const emptyHint = view === 'mywork'
+    ? (records.length
+        ? `No issues are assigned to your GitHub handle yet (${records.length} open across Rexillar). Switch to Issues & PRs to view or claim work.`
+        : (mine.status || 'Click Refresh GitHub to sync open work from Rexillar repositories.'))
+    : 'No open issues or pull requests found. Click Refresh GitHub to sync public Rexillar repositories.';
+
+  return (
+    <AppShell>
+      <main className="space-y-6">
+        <header className="flex flex-col justify-between gap-4 border-b border-white/[0.07] pb-5 sm:flex-row sm:items-end">
+          <div>
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+              OPEN THREAD · REXILLAR
+            </p>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-zinc-100">{views[view]}</h1>
+            <p className="mt-1 text-sm text-zinc-400">
+              {view === 'team'
+                ? 'Unassigned priority work, blockers, and reviews.'
+                : view === 'mywork'
+                  ? 'Your assigned issues, reviews, and blockers.'
+                  : 'Cross-repository GitHub work with transparent triage.'}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {view === 'issues' && (
+              <Button variant="secondary" size="sm" onClick={() => setCreating(v => !v)}>
+                <Plus size={14} /> Create issue
+              </Button>
+            )}
+            <Button variant="primary" size="sm" onClick={sync} disabled={syncing}>
+              <RefreshCw size={14} className={syncing ? 'animate-spin' : ''} />
+              {syncing ? 'Syncing…' : 'Refresh GitHub'}
+            </Button>
+          </div>
+        </header>
+
+        <div className="flex flex-wrap gap-1.5">
+          {Object.entries(views).map(([id, label]) => {
+            const active = view === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setView(id)}
+                className={`relative rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+                  active ? 'border-transparent text-[#0C0D10]' : 'border-white/[0.08] bg-[#14161B] text-zinc-400 hover:text-zinc-100'
+                }`}
+              >
+                {active && (
+                  <m.span
+                    layoutId="rexillar-view-pill"
+                    transition={{ type: 'spring', stiffness: 450, damping: 35 }}
+                    className="absolute inset-0 rounded-lg bg-[#C8F65D]"
+                  />
+                )}
+                <span className="relative z-10">{label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {error && (
+          <div role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">
+            {error}
+          </div>
+        )}
+
+        {creating && <CreateIssue repos={repos} done={() => { setCreating(false); load(); }} fail={setError} />}
+
+        {loading ? (
+          <div className="space-y-2">
+            <div className="hq-skeleton" style={{ height: 64 }} />
+            <div className="hq-skeleton" style={{ height: 64 }} />
+          </div>
+        ) : (
+          <Queue
+            records={displayed}
+            members={view === 'mywork' ? [] : queue.members || []}
+            assign={assign}
+            empty={emptyHint}
+            onViewAll={view === 'mywork' && records.length ? () => setView('issues') : null}
+          />
+        )}
+      </main>
+    </AppShell>
+  );
+}
+
+function Queue({ records, members, assign, empty, onViewAll }) {
+  if (!records.length) {
+    return (
+      <Card className="p-8 text-center">
+        <h2 className="text-base font-semibold text-zinc-100">No matching GitHub work</h2>
+        <p className="mx-auto mt-1.5 max-w-md text-xs text-zinc-400">{empty}</p>
+        {onViewAll && (
+          <Button variant="secondary" size="sm" className="mt-4" onClick={onViewAll}>
+            View all Rexillar Issues &amp; PRs
+          </Button>
+        )}
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <CardContent className="divide-y divide-white/[0.06] p-0">
+        {records.map(r => (
+          <div key={r._id} className="p-4 transition-colors hover:bg-white/[0.02]">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <a
+                  href={r.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-zinc-100 hover:text-[#C8F65D]"
+                >
+                  <span className="font-mono text-xs text-[#C8F65D]">{r.repository} #{r.number}</span>
+                  <span>· {r.title}</span>
+                  <ExternalLink size={12} className="shrink-0 text-zinc-500" />
+                </a>
+                <p className="mt-1 text-xs text-zinc-400">
+                  {r.recommendation?.reason || 'GitHub work'} · owner: {r.assignees?.join(', ') || 'unassigned'}
+                </p>
+              </div>
+              <Badge tone={r.assignees?.length ? 'success' : 'warning'}>
+                {r.assignees?.length ? r.assignees.join(', ') : 'Unassigned'}
+              </Badge>
+            </div>
+            {!r.assignees?.length && members.some(m => m.githubLogin) && (
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {members.filter(m => m.githubLogin).map(m => (
+                  <Button
+                    key={m.githubLogin}
+                    variant="secondary"
+                    size="sm"
+                    title={`Skills: ${m.skills?.join(', ') || 'unknown'}; availability: ${m.availability || 'unknown'}; workload: ${m.workload}`}
+                    onClick={() => assign(r, m.githubLogin)}
+                  >
+                    Assign @{m.githubLogin} · {m.workload} open
+                  </Button>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  );
+}
+
+function CreateIssue({ repos, done, fail }) {
+  const [form, setForm] = useState({ repository: repos[0] || '', title: '', body: '' });
+
+  async function submit(e) {
+    e.preventDefault();
+    const r = await fetch('/api/rexillar/issues', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(form),
+    });
+    const j = await r.json();
+    if (!j.success) {
+      toast.error(j.error);
+      fail(j.error);
+      return;
+    }
+    toast.success('GitHub issue created');
+    done();
+  }
+
+  return (
+    <Card className="p-5">
+      <form onSubmit={submit} className="space-y-3">
+        <select
+          className="h-9 w-full rounded-lg border border-white/[0.1] bg-[#0C0D10] px-3 text-xs text-zinc-100"
+          required
+          value={form.repository}
+          onChange={e => setForm({ ...form, repository: e.target.value })}
+        >
+          <option value="">Select repository</option>
+          {repos.map(v => <option key={v} value={v}>{v}</option>)}
+        </select>
+        <input
+          className="h-9 w-full rounded-lg border border-white/[0.1] bg-[#0C0D10] px-3 text-sm text-zinc-100 placeholder:text-zinc-500"
+          required
+          placeholder="Issue title"
+          value={form.title}
+          onChange={e => setForm({ ...form, title: e.target.value })}
+        />
+        <textarea
+          className="w-full rounded-lg border border-white/[0.1] bg-[#0C0D10] p-3 text-sm text-zinc-100 placeholder:text-zinc-500"
+          rows={3}
+          placeholder="Outcome and acceptance criteria"
+          value={form.body}
+          onChange={e => setForm({ ...form, body: e.target.value })}
+        />
+        <Button type="submit" variant="primary" size="sm">Create GitHub issue</Button>
+      </form>
+    </Card>
+  );
+}

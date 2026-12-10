@@ -1,10 +1,38 @@
 import Link from 'next/link';
-import Logo from '@/components/Logo';
-import ProductPreview from '@/components/ProductPreview';
 import DemoWorkspace from '@/components/DemoWorkspace';
+import Logo from '@/components/Logo';
 
-export const metadata = { title: 'Rexillar HQ demo' };
+export const metadata = {
+  title: 'Rexillar HQ — Interactive Demo',
+  description: 'Read-only deterministic simulation of Rexillar HQ project execution.',
+};
 
 export default function DemoPage() {
-  return <main className="demo-page"><header className="demo-header"><Link href="/" aria-label="Rexillar home"><Logo size="md" subtitle={null} /></Link><div><span>SIMULATION</span><Link href="/login" className="site-button site-button-primary">Open HQ</Link></div></header><section className="demo-hero"><p className="site-eyebrow">ISOLATED PRODUCT DEMO</p><h1>See the operating model without touching GitHub.</h1><p>This deterministic workspace fixture shows how issues, ownership, rooms, reviews, and release context relate. It is read-only and never writes to the Rexillar organization or a live workspace.</p></section><section className="demo-preview"><ProductPreview /><aside><p className="site-eyebrow">FIXTURE CONTEXT</p><dl><div><dt>Organization</dt><dd>Rexillar simulation</dd></div><div><dt>Repository context</dt><dd>Rexillar/rexillar_app</dd></div><div><dt>Workstream</dt><dd># triage · # release · # maintainers</dd></div><div><dt>Safety</dt><dd>No GitHub API requests or mutations</dd></div></dl><Link href="/login" className="site-button site-button-secondary">Sign in to your workspace</Link></aside></section><DemoWorkspace /></main>;
+  return (
+    <div className="demo-page">
+      <header className="demo-header">
+        <Link href="/" aria-label="Rexillar HQ home">
+          <Logo size="md" subtitle="Demo workspace" />
+        </Link>
+        <div>
+          <span>ISOLATED SIMULATION</span>
+          <Link href="/login" className="site-button site-button-primary">
+            Sign in with GitHub
+          </Link>
+        </div>
+      </header>
+
+      <section className="demo-hero">
+        <p className="site-eyebrow">REXILLAR HQ · DETERMINISTIC SIMULATION</p>
+        <h1>Explore the engineering workstation without a database.</h1>
+        <p>
+          Switch between sample Rexillar projects, filter internal execution tasks, and inspect repository links using local fixture data.
+        </p>
+      </section>
+
+      <div style={{ paddingTop: 32 }}>
+        <DemoWorkspace />
+      </div>
+    </div>
+  );
 }

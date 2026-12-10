@@ -1,429 +1,413 @@
 'use client';
-import { useState, useEffect, useCallback, useRef } from 'react';
-import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import ReminderCenter from '@/components/ReminderCenter';
-import Logo from '@/components/Logo';
-import { clearTasksWidget } from '@/lib/tasks-widget';
 
-// ── Icons ───────────────────────────────────────────────────────────
-function Icon({ name, size = 20 }) {
-  const icons = {
-    home: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>,
-    today: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>,
-    calendar: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>,
-    tasks: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>,
-    meetings: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>,
-    people: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
-    projects: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="3" width="6" height="18" rx="1"/><rect x="9" y="3" width="6" height="12" rx="1"/><rect x="16" y="3" width="6" height="8" rx="1"/></svg>,
-    gate: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>,
-    college: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>,
-    anyrise: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><polygon points="13,2 3,14 12,14 11,22 21,10 12,10 13,2"/></svg>,
-    learning: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>,
-    books: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>,
-    life: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>,
-    reviews: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10,9 9,9 8,9"/></svg>,
-    gsoc: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>,
-    plus: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>,
-    search: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>,
-    x: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>,
-    more: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>,
-    check: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20,6 9,17 4,12"/></svg>,
-    bell: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>,
-    sun: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>,
-    moon: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>,
-    account: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>,
-  };
-  return icons[name] || null;
+import { Suspense, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import * as Dialog from '@radix-ui/react-dialog';
+import { Command } from 'cmdk';
+import { AnimatePresence, LazyMotion, MotionConfig, domAnimation, m } from 'motion/react';
+import {
+  Activity,
+  BarChart3,
+  BookOpen,
+  CircleCheck,
+  Ellipsis,
+  FolderKanban,
+  GitBranch,
+  GitPullRequest,
+  House,
+  MessageSquare,
+  Network,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
+  Rocket,
+  Search,
+  Settings,
+  ShieldAlert,
+  StickyNote,
+  Users,
+  X,
+} from 'lucide-react';
+import Logo from '@/components/Logo';
+import ContextInspector from '@/components/ContextInspector';
+import { cn } from '@/lib/cn';
+
+const overview = { href: '/hq', label: 'Command Center', icon: House };
+const gitStation = { href: '/hq/git', label: 'Git Station', icon: GitBranch };
+const work = { href: '/rexillar?view=mywork', label: 'My Work', icon: CircleCheck };
+const projects = { href: '/hq/projects', label: 'Work Station', icon: FolderKanban };
+const planner = { href: '/hq/planner', label: 'Intelligence', icon: BarChart3 };
+const engineering = { href: '/rexillar?view=issues', label: 'Issues & PRs', icon: GitPullRequest };
+const delivery = { href: '/hq/delivery', label: 'Delivery', icon: Rocket };
+const workstream = { href: '/team', label: 'Workstream', icon: MessageSquare };
+const architecture = { href: '/hq/architecture', label: 'Architecture', icon: Network };
+const impactStation = { href: '/hq/impact', label: 'Change Impact', icon: ShieldAlert };
+const docsStation = { href: '/hq/docs', label: 'Git Docs', icon: BookOpen };
+const knowledge = { href: '/hq/knowledge', label: 'Knowledge', icon: BookOpen };
+const decisions = { href: '/hq/decisions', label: 'Decisions', icon: StickyNote };
+const members = { href: '/hq/members', label: 'Community', icon: Users };
+const diagnostics = { href: '/hq/diagnostics', label: 'Diagnostics', icon: Activity };
+const personal = { href: '/personal', label: 'Personal', icon: StickyNote };
+const settings = { href: '/account', label: 'Settings', icon: Settings };
+
+const desktopSections = [
+  ['Stations', [overview, gitStation, projects, architecture, impactStation, delivery, docsStation, members, planner]],
+  ['Execution & Docs', [work, engineering, workstream, knowledge, decisions]],
+  ['System', [diagnostics, personal, settings]],
+];
+const mobileTabs = [{ ...overview, label: 'Home' }, gitStation, projects, work];
+const moreTabs = [architecture, impactStation, delivery, docsStation, members, planner, engineering, workstream, knowledge, decisions, diagnostics, personal, settings];
+const allDestinations = [overview, gitStation, projects, architecture, impactStation, delivery, docsStation, members, planner, work, engineering, workstream, knowledge, decisions, diagnostics, personal, settings];
+
+const NAV_SPRING = { type: 'spring', stiffness: 450, damping: 35, mass: 0.8 };
+const SHEET_SPRING = { type: 'spring', stiffness: 380, damping: 32 };
+
+function isActive(href, pathname, view) {
+  if (href === work.href) return pathname === '/rexillar' && view !== 'issues';
+  if (href === engineering.href) {
+    return (pathname === '/rexillar' && view === 'issues')
+      || ['/hq/triage', '/hq/release'].includes(pathname);
+  }
+  if (href === workstream.href) return pathname === '/team' || pathname.startsWith('/hq/room/');
+  if (href === overview.href) return pathname === href;
+  return pathname === href || pathname.startsWith(href + '/');
 }
 
-// ── Nav Config ───────────────────────────────────────────────────────
-const NAV_SECTIONS = [
-  {
-    label: 'REXILLAR',
-    items: [
-      { href: '/hq', label: 'HQ', icon: 'home' },
-      { href: '/hq/projects', label: 'Projects', icon: 'projects' },
-      { href: '/rexillar?view=my-work', label: 'My Work', icon: 'projects' },
-      { href: '/rexillar?view=issues', label: 'Issues & PRs', icon: 'projects' },
-      { href: '/team', label: 'Workstream', icon: 'meetings' },
-      { href: '/personal', label: 'Personal', icon: 'tasks' },
-      { href: '/account', label: 'Settings', icon: 'account' },
-    ]
-  },
-];
-
-const BOTTOM_NAV = [
-  { href: '/rexillar?view=my-work', label: 'My Work', icon: 'projects' },
-  { href: '/rexillar?view=issues', label: 'Issues', icon: 'projects' },
-  { href: '/team', label: 'Workstream', icon: 'meetings' },
-  { href: '/personal', label: 'Personal', icon: 'tasks' },
-];
-
-const QUICK_ACTIONS = [
-  { label: 'Personal task', icon: 'tasks', color: 'var(--accent-bg)', href: '/tasks?add=1' },
-  { label: 'Private note', icon: 'reviews', color: 'var(--surface-2)', href: '/personal' },
-];
-
-// ── Global Search ───────────────────────────────────────────────────
-function GlobalSearch() {
-  const [q, setQ] = useState('');
-  const [results, setResults] = useState([]);
-  const [open, setOpen] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(-1);
+function CommandPalette({ open, onOpenChange }) {
   const router = useRouter();
-  const ref = useRef(null);
 
   useEffect(() => {
-    if (q.length < 2) { setResults([]); setOpen(false); setActiveIndex(-1); return; }
-    const timer = setTimeout(async () => {
-      try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
-        const data = await res.json();
-        if (data.success) { setResults(data.data || []); setActiveIndex(-1); setOpen(true); }
-      } catch {}
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [q]);
+    function onKeyDown(e) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        onOpenChange(prev => !prev);
+      }
+    }
+    function onOpenEvent() {
+      onOpenChange(true);
+    }
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('rexillar:open-cmdk', onOpenEvent);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('rexillar:open-cmdk', onOpenEvent);
+    };
+  }, [onOpenChange]);
 
-  useEffect(() => {
-    function handleClick(e) { if (ref.current && !ref.current.contains(e.target)) setOpen(false); }
-    document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
-  }, []);
-
-  const TYPE_ROUTES = {
-    task: '/personal',
-  };
-
-  const openResult = (result) => {
-    if (!result) return;
-    router.push(TYPE_ROUTES[result.type] || '/');
-    setOpen(false);
-    setQ('');
-    setActiveIndex(-1);
-  };
-
-  const handleSearchKeyDown = (event) => {
-    if (event.key === 'Escape') { setOpen(false); setActiveIndex(-1); return; }
-    if (!open || !results.length) return;
-    if (event.key === 'ArrowDown') { event.preventDefault(); setActiveIndex(index => Math.min(index + 1, results.length - 1)); }
-    if (event.key === 'ArrowUp') { event.preventDefault(); setActiveIndex(index => Math.max(index - 1, 0)); }
-    if (event.key === 'Enter' && activeIndex >= 0) { event.preventDefault(); openResult(results[activeIndex]); }
-  };
+  function go(href) {
+    onOpenChange(false);
+    router.push(href);
+  }
 
   return (
-    <div ref={ref} style={{ position: 'relative', width: '100%' }}>
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 8,
-        background: 'var(--surface-2)',
-        border: '1px solid var(--border)',
-        borderRadius: 'var(--r-md)',
-        padding: '6px 10px',
-      }}>
-        <Icon name="search" size={15} />
-        <input
-          type="text"
-          value={q}
-          onChange={e => { setQ(e.target.value); setActiveIndex(-1); }}
-          onKeyDown={handleSearchKeyDown}
-          placeholder="Search everything... (Ctrl+K)"
-          role="combobox"
-          aria-expanded={open}
-          aria-controls="global-search-results"
-          aria-activedescendant={activeIndex >= 0 ? `global-search-result-${activeIndex}` : undefined}
-          style={{
-            border: 'none',
-            background: 'transparent',
-            fontSize: 13,
-            width: '100%',
-            color: 'var(--text)',
-          }}
-        />
-        {q && (
-          <button onClick={() => { setQ(''); setOpen(false); }} style={{ color: 'var(--text-muted)' }}>
-            <Icon name="x" size={13} />
-          </button>
-        )}
-      </div>
-
+    <AnimatePresence>
       {open && (
-        <div style={{
-          position: 'absolute',
-          top: 'calc(100% + 4px)',
-          left: 0,
-          right: 0,
-          background: 'var(--surface)',
-          border: '1px solid var(--border)',
-          borderRadius: 'var(--r-md)',
-          boxShadow: 'var(--shadow-lg)',
-          zIndex: 100,
-          maxHeight: 320,
-          overflowY: 'auto',
-        }} id="global-search-results" role="listbox" aria-label="Search results">
-          {results.length === 0 ? (
-            <div style={{ padding: '14px 12px', color: 'var(--text-muted)', fontSize: 13 }}>No matching tasks, projects, people, or notes.</div>
-          ) : results.map((r, index) => (
-            <button
-              key={`${r.type}-${r._id}`}
-              id={`global-search-result-${index}`}
-              type="button"
-              role="option"
-              aria-selected={activeIndex === index}
-              onMouseEnter={() => setActiveIndex(index)}
-              onClick={() => openResult(r)}
-              style={{
-                width: '100%',
-                padding: '8px 12px',
-                borderBottom: '1px solid var(--border-subtle)',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                textAlign: 'left',
-                background: activeIndex === index ? 'var(--surface-2)' : 'transparent',
-                color: 'var(--text)',
-              }}
-              className="search-item"
-            >
-              <div>
-                <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text)' }}>
-                  {r.title || r.name || r.topic}
-                </div>
-                {r.preview && (
-                  <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
-                    {r.preview.slice(0, 60)}
-                  </div>
-                )}
-              </div>
-              <span style={{
-                fontSize: 10,
-                color: 'var(--text-muted)',
-                background: 'var(--surface-2)',
-                padding: '2px 6px',
-                borderRadius: 'var(--r-sm)',
-                textTransform: 'uppercase',
-                fontWeight: 600,
-              }}>
-                {r.type}
-              </span>
-            </button>
-          ))}
-        </div>
+        <Dialog.Root open={open} onOpenChange={onOpenChange}>
+          <Dialog.Portal forceMount>
+            <Dialog.Overlay asChild>
+              <m.div
+                className="fixed inset-0 z-[500] grid place-items-start justify-center bg-black/65 px-4 pt-[14vh] backdrop-blur-sm"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.14 }}
+              >
+                <Dialog.Content asChild aria-describedby={undefined}>
+                  <m.div
+                    className="w-full max-w-[560px] overflow-hidden rounded-xl border border-white/[0.12] bg-[#14161B]/95 shadow-[0_24px_70px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl"
+                    initial={{ opacity: 0, scale: 0.97, y: -8 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.97, y: -6 }}
+                    transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                    onClick={e => e.stopPropagation()}
+                  >
+                    <Dialog.Title className="sr-only">Command Palette</Dialog.Title>
+                    <Command label="Command Palette">
+                      <div className="flex items-center gap-2.5 border-b border-white/[0.08] px-4 py-3 text-zinc-400">
+                        <Search size={16} aria-hidden="true" />
+                        <Command.Input
+                          placeholder="Jump to workspace, project, doc, or action..."
+                          autoFocus
+                          className="w-full bg-transparent text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none"
+                        />
+                      </div>
+                      <Command.List className="max-h-[360px] overflow-y-auto p-2">
+                        <Command.Empty className="py-8 text-center text-xs text-zinc-500">
+                          No matching destinations.
+                        </Command.Empty>
+                        <Command.Group heading="Navigation" className="hq-cmdk-group">
+                          {allDestinations.map(({ href, label, icon: Icon }) => (
+                            <Command.Item key={href} value={label} onSelect={() => go(href)} className="hq-cmdk-item">
+                              <span className="hq-cmdk-item-left">
+                                <Icon size={15} aria-hidden="true" />
+                                {label}
+                              </span>
+                              <span className="hq-cmdk-item-hint">Go</span>
+                            </Command.Item>
+                          ))}
+                        </Command.Group>
+                        <Command.Group heading="Quick Actions" className="hq-cmdk-group">
+                          <Command.Item value="New private task" onSelect={() => go('/personal#new-task')} className="hq-cmdk-item">
+                            <span className="hq-cmdk-item-left">
+                              <Plus size={15} aria-hidden="true" />
+                              New private task
+                            </span>
+                            <span className="hq-cmdk-item-hint">Personal</span>
+                          </Command.Item>
+                          <Command.Item value="Open triage queue" onSelect={() => go('/hq/triage')} className="hq-cmdk-item">
+                            <span className="hq-cmdk-item-left">
+                              <GitPullRequest size={15} aria-hidden="true" />
+                              Issue triage queue
+                            </span>
+                            <span className="hq-cmdk-item-hint">HQ</span>
+                          </Command.Item>
+                          <Command.Item value="Open release queue" onSelect={() => go('/hq/release')} className="hq-cmdk-item">
+                            <span className="hq-cmdk-item-left">
+                              <GitPullRequest size={15} aria-hidden="true" />
+                              PR review queue
+                            </span>
+                            <span className="hq-cmdk-item-hint">HQ</span>
+                          </Command.Item>
+                        </Command.Group>
+                      </Command.List>
+                    </Command>
+                  </m.div>
+                </Dialog.Content>
+              </m.div>
+            </Dialog.Overlay>
+          </Dialog.Portal>
+        </Dialog.Root>
       )}
-    </div>
+    </AnimatePresence>
   );
 }
 
-// ── Shell ───────────────────────────────────────────────────────────
-export default function AppShell({ children, overdueBadge = 0 }) {
+function Navigation({ view, collapsed }) {
   const pathname = usePathname();
-  const router = useRouter();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
-  const [showReminders, setShowReminders] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const active = href => isActive(href, pathname, view);
+
   useEffect(() => {
-    // REXILLAR has one high-contrast graphite theme. Clear older light-mode
-    // preferences so lime is never rendered against white surfaces.
-    localStorage.removeItem('ops_theme');
-    document.documentElement.setAttribute('data-theme', 'dark');
-  }, [pathname]);
+    setMoreOpen(false);
+  }, [pathname, view]);
 
-  const isActive = (href) => href === '/' ? pathname === '/' : pathname.startsWith(href);
-
-  const MORE_ITEMS = [
-    { href: '/rexillar?view=issues', label: 'Issues & PRs', icon: 'projects' },
-    { href: '/team', label: 'Workstream', icon: 'meetings' },
-    { href: '/personal', label: 'Personal', icon: 'tasks' },
-    { href: '/account', label: 'Account', icon: 'account' },
-  ];
+  function navLink({ href, label, icon: Icon }, inDialog = false) {
+    const isItemActive = active(href);
+    const link = (
+      <Link
+        href={href}
+        title={collapsed && !inDialog ? label : undefined}
+        aria-current={isItemActive ? 'page' : undefined}
+        className={cn(
+          'relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors duration-150',
+          collapsed && !inDialog && 'justify-center px-0',
+          isItemActive ? 'text-zinc-100' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200',
+        )}
+      >
+        {!inDialog && isItemActive && (
+          <m.span
+            layoutId="hq-nav-pill"
+            transition={NAV_SPRING}
+            aria-hidden="true"
+            className="absolute inset-0 rounded-lg border border-[#C8F65D]/25 bg-[#C8F65D]/[0.1]"
+          />
+        )}
+        <Icon size={16} aria-hidden="true" className={cn('relative z-10 shrink-0', isItemActive && 'text-[#C8F65D]')} />
+        {(!collapsed || inDialog) && <span className="relative z-10 truncate">{label}</span>}
+      </Link>
+    );
+    return inDialog ? <Dialog.Close key={href} asChild>{link}</Dialog.Close> : <div key={href}>{link}</div>;
+  }
 
   return (
-    <div className="app-shell">
-      {/* ── Side Nav (desktop) ── */}
-      <nav className="side-nav">
-        <div className="side-nav-header">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Link href="/" style={{ textDecoration: 'none' }}>
-              <Logo size="md" />
-            </Link>
-          </div>
-          <div style={{ marginTop: 12 }}>
-            <GlobalSearch />
-          </div>
+    <>
+      <nav
+        aria-label="Workspace"
+        className={cn(
+          'hidden md:fixed md:inset-y-0 md:left-0 md:z-30 md:flex md:flex-col border-r border-white/[0.07] bg-[#111216] transition-[width] duration-200 ease-out',
+          collapsed ? 'md:w-[60px]' : 'md:w-[232px]',
+        )}
+      >
+        <div className={cn('flex h-[52px] items-center border-b border-white/[0.06] px-3.5', collapsed && 'justify-center px-2')}>
+          <Link href="/hq" aria-label="Rexillar HQ overview">
+            <Logo size={collapsed ? 'sm' : 'md'} />
+          </Link>
         </div>
-        <div style={{ flex: 1, overflowY: 'auto', padding: '8px 0' }}>
-          {NAV_SECTIONS.map(section => (
-            <div key={section.label} className="side-nav-section">
-              <div className="side-nav-section-label">{section.label}</div>
-              {section.items.map(item => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`side-nav-item ${isActive(item.href) ? 'active' : ''}`}
-                >
-                  <Icon name={item.icon} size={16} />
-                  {item.label}
-                  {item.label === 'Tasks' && overdueBadge > 0 && (
-                    <span className="nav-badge">{overdueBadge}</span>
-                  )}
-                </Link>
-              ))}
+
+        <div className="flex-1 space-y-5 overflow-y-auto px-2.5 py-4">
+          {desktopSections.map(([section, items]) => (
+            <div key={section} className="space-y-1">
+              {!collapsed && (
+                <p className="px-2.5 pb-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                  {section}
+                </p>
+              )}
+              {items.map(item => navLink(item))}
             </div>
           ))}
         </div>
 
-        {/* Desktop Quick Add Button */}
-        <div style={{ padding: '10px 12px', borderTop: '1px solid var(--border-subtle)' }}>
-          <button
-            onClick={() => setMenuOpen(o => !o)}
-            className="sidebar-quick-add-btn"
-            aria-label="Quick Add"
+        <div className="border-t border-white/[0.06] p-2.5">
+          <Link
+            href="/personal#new-task"
+            title={collapsed ? 'Private task' : undefined}
+            className={cn(
+              'flex h-8 items-center justify-center gap-2 rounded-lg border border-white/[0.1] bg-white/[0.04] text-xs font-medium text-zinc-200 transition hover:bg-white/[0.08]',
+              collapsed ? 'w-9 mx-auto px-0' : 'w-full px-3',
+            )}
           >
-            <Icon name="plus" size={15} />
-            Quick Add
-          </button>
-        </div>
-        <div className="sidebar-bottom-actions">
-          <button
-            onClick={() => setShowReminders(true)}
-            className="sidebar-bottom-btn alerts"
-            title="Open Reminder Center"
-          >
-            <Icon name="bell" size={13} /> Alerts
-          </button>
-          <button
-            onClick={async () => {
-              await clearTasksWidget();
-              await fetch('/api/auth/logout', { method: 'POST' });
-              router.push('/login');
-              router.refresh();
-            }}
-            className="sidebar-bottom-btn"
-            title="Lock / Logout"
-          >
-            Log out
-          </button>
+            <Plus size={14} aria-hidden="true" />
+            {!collapsed && <span>Private task</span>}
+          </Link>
         </div>
       </nav>
 
-      {/* ── Main Content ── */}
-      <main className="main-content">
-        {children}
-      </main>
-
-      {/* ── FAB ── */}
-      <button className="fab" onClick={() => setMenuOpen(o => !o)} aria-label="Add">
-        <span style={{ transform: menuOpen ? 'rotate(45deg)' : 'none', transition: 'transform 0.2s', display: 'block', lineHeight: 1 }}>
-          <Icon name="plus" size={24} />
-        </span>
-      </button>
-
-      {/* ── Quick Menu ── */}
-      {menuOpen && (
-        <>
-          <div style={{ position: 'fixed', inset: 0, zIndex: 50 }} onClick={() => setMenuOpen(false)} />
-          <div className="quick-menu">
-            {QUICK_ACTIONS.map(action => (
-              <Link
-                key={action.label}
-                href={action.href}
-                className="quick-menu-item"
-                onClick={() => setMenuOpen(false)}
-              >
-                <span className="quick-menu-icon" style={{ background: action.color }}><Icon name={action.icon} size={16} /></span>
-                {action.label}
-              </Link>
-            ))}
-          </div>
-        </>
-      )}
-
-      {/* ── Bottom Nav (mobile) ── */}
-      <nav className="bottom-nav">
-        {BOTTOM_NAV.map(item => (
+      <nav className="bottom-nav hq-mobile-nav" aria-label="Workspace tabs">
+        {mobileTabs.map(item => (
           <Link
             key={item.href}
             href={item.href}
-            className={`nav-item ${isActive(item.href) ? 'active' : ''}`}
+            className={'nav-item' + (active(item.href) ? ' active' : '')}
+            aria-current={active(item.href) ? 'page' : undefined}
           >
-            <Icon name={item.icon} size={22} />
+            <item.icon size={20} aria-hidden="true" />
             {item.label}
           </Link>
         ))}
-        <button
-          type="button"
-          className={`nav-item ${MORE_ITEMS.some(i => isActive(i.href)) ? 'active' : ''}`}
-          onClick={() => setMoreMenuOpen(true)}
-          aria-label="Open more navigation options"
-        >
-          <Icon name="more" size={22} />
-          More
-        </button>
+        <Dialog.Root open={moreOpen} onOpenChange={setMoreOpen}>
+          <Dialog.Trigger className={'nav-item' + (moreTabs.some(item => active(item.href)) ? ' active' : '')}>
+            <Ellipsis size={22} aria-hidden="true" /> More
+          </Dialog.Trigger>
+          <AnimatePresence>
+            {moreOpen && (
+              <Dialog.Portal forceMount>
+                <Dialog.Overlay asChild>
+                  <m.div
+                    className="hq-dialog-overlay"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.16 }}
+                  />
+                </Dialog.Overlay>
+                <Dialog.Content asChild aria-describedby={undefined}>
+                  <m.div
+                    className="hq-more-sheet"
+                    initial={{ y: '100%' }}
+                    animate={{ y: 0 }}
+                    exit={{ y: '100%' }}
+                    transition={SHEET_SPRING}
+                  >
+                    <header>
+                      <Dialog.Title>More</Dialog.Title>
+                      <Dialog.Close className="btn btn-ghost" aria-label="Close menu"><X size={20} /></Dialog.Close>
+                    </header>
+                    {moreTabs.map(item => navLink(item, true))}
+                  </m.div>
+                </Dialog.Content>
+              </Dialog.Portal>
+            )}
+          </AnimatePresence>
+        </Dialog.Root>
       </nav>
+    </>
+  );
+}
 
-      {/* ── More Menu Overlay (mobile) ── */}
-      {moreMenuOpen && (
-        <>
-          <div
-            style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(4px)' }}
-            onClick={() => setMoreMenuOpen(false)}
-          />
-          <div style={{
-            position: 'fixed',
-            bottom: 0,
-            left: 0,
-            right: 0,
-            zIndex: 201,
-            background: 'var(--surface)',
-            borderRadius: '20px 20px 0 0',
-            padding: '20px 16px calc(32px + env(safe-area-inset-bottom, 0px))',
-            boxShadow: '0 -8px 40px rgba(0,0,0,0.3)',
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <span style={{ fontSize: 16, fontWeight: 800, color: 'var(--text)' }}>More & Preferences</span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <button
-                  onClick={() => setMoreMenuOpen(false)}
-                  style={{ background: 'var(--surface-2)', border: 'none', borderRadius: 20, width: 32, height: 32, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text)' }}
-                >
-                  ✕
-                </button>
-              </div>
+function CurrentNavigation({ collapsed }) {
+  return <Navigation view={useSearchParams().get('view')} collapsed={collapsed} />;
+}
+
+export default function AppShell({ children }) {
+  const [collapsed, setCollapsed] = useState(false);
+  const [cmdkOpen, setCmdkOpen] = useState(false);
+  const [contextOpen, setContextOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      setCollapsed(window.localStorage.getItem('rexillar:sidebar-collapsed') === 'true');
+    } catch { }
+  }, []);
+
+  function toggleSidebar() {
+    setCollapsed(prev => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('rexillar:sidebar-collapsed', String(next));
+      } catch { }
+      return next;
+    });
+  }
+
+  return (
+    <LazyMotion features={domAnimation}>
+      <MotionConfig reducedMotion="user">
+        <div
+          className={cn(
+            'flex h-[100dvh] flex-col overflow-hidden bg-[#0C0D10] text-zinc-100 transition-[padding-left] duration-200 ease-out',
+            collapsed ? 'md:pl-[60px]' : 'md:pl-[232px]',
+          )}
+          data-theme="dark"
+        >
+          <Suspense fallback={<Navigation view={null} collapsed={collapsed} />}>
+            <CurrentNavigation collapsed={collapsed} />
+          </Suspense>
+
+          <header className="flex h-[52px] shrink-0 items-center justify-between gap-2 border-b border-white/[0.07] bg-[#0C0D10]/85 px-3 backdrop-blur-md md:px-6">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <button
+                type="button"
+                onClick={toggleSidebar}
+                aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-transparent text-zinc-400 transition hover:border-white/[0.08] hover:bg-white/[0.05] hover:text-zinc-100 md:inline-flex"
+              >
+                {collapsed ? <PanelLeftOpen size={16} aria-hidden="true" /> : <PanelLeftClose size={16} aria-hidden="true" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => setCmdkOpen(true)}
+                aria-label="Open command palette"
+                className="flex h-8 min-w-0 flex-1 items-center justify-between rounded-lg border border-white/[0.08] bg-[#14161B] px-2.5 text-xs text-zinc-400 transition hover:border-white/[0.16] hover:text-zinc-200 sm:max-w-[300px] sm:px-3"
+              >
+                <span className="flex min-w-0 items-center gap-2 truncate">
+                  <Search size={13} className="shrink-0" aria-hidden="true" />
+                  <span className="truncate">Search or jump...</span>
+                </span>
+                <kbd className="hidden shrink-0 rounded border border-white/[0.1] bg-[#0C0D10] px-1.5 py-0.5 font-mono text-[10px] text-zinc-400 sm:inline-block">
+                  Ctrl K
+                </kbd>
+              </button>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
-              {MORE_ITEMS.map(item => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMoreMenuOpen(false)}
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: 6,
-                    padding: '12px 8px',
-                    borderRadius: 12,
-                    background: isActive(item.href) ? 'var(--accent-bg)' : 'var(--surface-2)',
-                    textDecoration: 'none',
-                    color: isActive(item.href) ? 'var(--purple)' : 'var(--text)',
-                    border: isActive(item.href) ? '1px solid var(--purple)' : '1px solid transparent',
-                    transition: 'all 0.15s ease',
-                  }}
-                >
-                  <span style={{ display: 'grid', placeItems: 'center', height: 22 }}><Icon name={item.icon} size={20} /></span>
-                  <span style={{ fontSize: 10, fontWeight: 700, textAlign: 'center', lineHeight: 1.2 }}>{item.label}</span>
-                </Link>
-              ))}
+
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setContextOpen(true)}
+                aria-label="Open Context Graph"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#14161B] px-2.5 font-mono text-[11px] text-zinc-300 transition hover:border-[#C8F65D]/40 hover:text-[#C8F65D]"
+              >
+                <Network size={13} aria-hidden="true" />
+                <span className="hidden xs:inline sm:inline">Context</span>
+              </button>
+              <Link
+                href="/hq/diagnostics"
+                className="hidden items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 font-mono text-[11px] text-zinc-400 transition hover:border-white/[0.16] hover:text-zinc-200 sm:inline-flex"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-[#C8F65D]" />
+                Rexillar Org
+              </Link>
             </div>
+          </header>
+
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-4 py-6 pb-24 md:px-8 md:py-7 md:pb-12">
+            <div className="mx-auto w-full max-w-[1400px]">{children}</div>
           </div>
-        </>
-      )}
 
-      {/* ── Global Reminder Center Modal ── */}
-      <ReminderCenter isOpen={showReminders} onClose={() => setShowReminders(false)} />
-    </div>
+          <CommandPalette open={cmdkOpen} onOpenChange={setCmdkOpen} />
+          <ContextInspector open={contextOpen} onClose={() => setContextOpen(false)} />
+        </div>
+      </MotionConfig>
+    </LazyMotion>
   );
 }

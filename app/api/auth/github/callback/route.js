@@ -23,7 +23,7 @@ export async function GET(request) {
     else { user.primaryGithubId = profile.id; user.githubLogin = profile.login; user.primaryEmail = profile.email; user.displayName = profile.name; user.authProvider = 'github'; }
     await user.save();
     if (state) await OAuthState.deleteOne({ _id: state._id });
-    const response = NextResponse.redirect(new URL('/rexillar?view=my-work', request.url));
+    const response = NextResponse.redirect(new URL('/rexillar?view=mywork', request.url));
     response.cookies.set({ name: SESSION_COOKIE, value: await createSession(user), httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: SESSION_MAX_AGE_SECONDS });
     response.cookies.set({ name: OAUTH_STATE_COOKIE, value: '', httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 0 });
     return response;

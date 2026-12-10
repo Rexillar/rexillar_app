@@ -1,16 +1,189 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ExternalLink, RefreshCw } from 'lucide-react';
+import { m } from 'motion/react';
+import { ArrowLeft, ExternalLink, Kanban, RefreshCw } from 'lucide-react';
 import AppShell from '@/components/AppShell';
 import ProjectTaskPanel from '@/components/ProjectTaskPanel';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
-const labels = { PROPOSED: 'Proposed', PLANNED: 'Planned', ACTIVE: 'Active', ON_HOLD: 'On hold', COMPLETED: 'Completed', ARCHIVED: 'Archived', ON_TRACK: 'On track', AT_RISK: 'At risk', BLOCKED: 'Blocked', UNKNOWN: 'Unknown' };
+const labels = {
+  PROPOSED: 'Proposed',
+  PLANNED: 'Planned',
+  ACTIVE: 'Active',
+  ON_HOLD: 'On hold',
+  COMPLETED: 'Completed',
+  ARCHIVED: 'Archived',
+  ON_TRACK: 'On track',
+  AT_RISK: 'At risk',
+  BLOCKED: 'Blocked',
+  UNKNOWN: 'Unknown',
+};
+
+function healthTone(health) {
+  if (health === 'ON_TRACK') return 'success';
+  if (health === 'AT_RISK') return 'warning';
+  if (health === 'BLOCKED') return 'danger';
+  return 'neutral';
+}
 
 export default function ProjectWorkstation({ projectId }) {
-  const [project, setProject] = useState(null); const [error, setError] = useState(''); const [loading, setLoading] = useState(true);
-  async function load() { setLoading(true); try { const response = await fetch(`/api/hq/projects/${projectId}`, { credentials: 'include' }); const result = await response.json(); if (!result.success) throw new Error(result.error || 'Could not load project.'); setProject(result.data); setError(''); } catch (reason) { setError(reason.message || 'Could not load project.'); } finally { setLoading(false); } }
-  useEffect(() => { load(); }, [projectId]);
-  return <AppShell><main className="page-container workstation-page"><Link href="/hq/projects" className="workstation-back"><ArrowLeft size={14} /> Projects</Link>{error && <div role="alert" className="hq-error">{error}</div>}{loading && <p className="text-muted">Loading project workspace…</p>}{project && <><header className="workstation-header"><div><p className="site-eyebrow">{project.identifier} · ORGANIZATION PROJECT</p><h1>{project.name}</h1><p>{project.description || 'No project objective has been recorded yet.'}</p></div><button type="button" className="btn btn-secondary btn-sm" onClick={load}><RefreshCw size={14} /> Refresh</button></header><section className="workstation-status"><div><span>Status</span><strong>{labels[project.status]}</strong></div><div><span>Health</span><strong>{labels[project.health]}</strong></div><div><span>Owner</span><strong>{project.ownerGithubLogin ? `@${project.ownerGithubLogin}` : 'Unassigned'}</strong></div><div><span>Target date</span><strong>{project.targetDate ? new Date(project.targetDate).toLocaleDateString() : 'Not set'}</strong></div></section><section className="workstation-grid"><article><p className="site-eyebrow">REPOSITORIES</p><h2>Linked engineering context</h2>{project.repositoryNames?.length ? <ul className="workstation-repositories">{project.repositoryNames.map(repository => <li key={repository}><span>{repository}</span><a href={`https://github.com/Rexillar/${repository}`} target="_blank" rel="noreferrer">Open GitHub <ExternalLink size={13} /></a></li>)}</ul> : <p className="text-muted">No selected repositories are linked to this project yet.</p>}</article><article><p className="site-eyebrow">COLLABORATION</p><h2>Operational context</h2><p className="text-secondary">Use a dedicated internal room for decisions and handoffs while GitHub remains the source of truth for repository activity.</p><Link className="hq-workstream-link" href="/hq/room/maintainers">Open maintainers room →</Link></article></section><ProjectTaskPanel projectId={project._id} /></>}</main></AppShell>;
+  const [project, setProject] = useState(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const response = await fetch(`/api/hq/projects/${projectId}`, { credentials: 'include' });
+      const result = await response.json();
+      if (!result.success) throw new Error(result.error || 'Could not load project.');
+      setProject(result.data);
+      setError('');
+    } catch (reason) {
+      setError(reason.message || 'Could not load project.');
+    } finally {
+      setLoading(false);
+    }
+  }, [projectId]);
+
+  useEffect(() => { load(); }, [load]);
+
+  return (
+    <AppShell>
+      <main className="space-y-6">
+        <Link href="/hq/projects" className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 transition hover:text-zinc-100">
+          <ArrowLeft size={14} /> Back to Projects
+        </Link>
+
+        {error && (
+          <div role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">
+            {error}
+          </div>
+        )}
+
+        {loading && !project && (
+          <div className="space-y-3">
+            <div className="hq-skeleton" style={{ height: 76 }} />
+            <div className="hq-skeleton" style={{ height: 76 }} />
+          </div>
+        )}
+
+        {project && (
+          <m.div
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            className="space-y-6"
+          >
+            <header className="flex flex-col justify-between gap-4 border-b border-white/[0.07] pb-5 sm:flex-row sm:items-end">
+              <div>
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#C8F65D]">
+                  {project.identifier} · ORGANIZATION PROJECT
+                </p>
+                <h1 className="mt-1 text-2xl font-semibold tracking-tight text-zinc-100">{project.name}</h1>
+                <p className="mt-1 max-w-2xl text-sm text-zinc-400">
+                  {project.description || 'No project objective has been recorded yet.'}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Link href={`/hq/projects/${project._id}/board`}>
+                  <Button variant="primary" size="sm">
+                    <Kanban size={14} /> Open Board
+                  </Button>
+                </Link>
+                <Button variant="secondary" size="sm" onClick={load} disabled={loading}>
+                  <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Refresh
+                </Button>
+              </div>
+            </header>
+
+            <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              <Card className="p-4">
+                <span className="text-xs text-zinc-400">Status</span>
+                <div className="mt-2"><Badge tone="neutral">{labels[project.status]}</Badge></div>
+              </Card>
+              <Card className="p-4">
+                <span className="text-xs text-zinc-400">Health</span>
+                <div className="mt-2"><Badge tone={healthTone(project.health)}>{labels[project.health]}</Badge></div>
+              </Card>
+              <Card className="p-4">
+                <span className="text-xs text-zinc-400">Owner</span>
+                <p className="mt-2 font-mono text-sm font-semibold text-zinc-100">
+                  {project.ownerGithubLogin ? `@${project.ownerGithubLogin}` : 'Unassigned'}
+                </p>
+              </Card>
+              <Card className="p-4">
+                <span className="text-xs text-zinc-400">Target Date</span>
+                <p className="mt-2 text-sm font-semibold text-zinc-100">
+                  {project.targetDate ? new Date(project.targetDate).toLocaleDateString() : 'Not set'}
+                </p>
+              </Card>
+            </section>
+
+            <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+              <Card>
+                <CardHeader>
+                  <div>
+                    <CardTitle>Linked Repositories</CardTitle>
+                    <CardDescription>Engineering context on GitHub</CardDescription>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-0">
+                  {project.repositoryNames?.length ? (
+                    <ul className="divide-y divide-white/[0.06]">
+                      {project.repositoryNames.map(repository => (
+                        <li key={repository} className="flex items-center justify-between px-5 py-3 text-xs">
+                          <span className="font-mono font-medium text-zinc-200">{repository}</span>
+                          <a
+                            href={`https://github.com/Rexillar/${repository}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 font-semibold text-[#C8F65D] hover:underline"
+                          >
+                            Open GitHub <ExternalLink size={12} />
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="px-5 py-6 text-xs text-zinc-500">
+                      No selected repositories are linked to this project yet.
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <div>
+                    <CardTitle>Operational Context</CardTitle>
+                    <CardDescription>Internal coordination &amp; decisions</CardDescription>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <p className="text-xs leading-relaxed text-zinc-400">
+                    Use dedicated internal rooms and decision records for handoffs while GitHub remains the source of truth for repository activity.
+                  </p>
+                  <div className="flex flex-wrap gap-3 text-xs font-semibold">
+                    <Link href="/hq/room/maintainers" className="text-[#C8F65D] hover:underline">
+                      Open maintainers room →
+                    </Link>
+                    <Link href="/hq/decisions" className="text-zinc-300 hover:text-zinc-100">
+                      Engineering decisions →
+                    </Link>
+                  </div>
+                </CardContent>
+              </Card>
+            </section>
+
+            <ProjectTaskPanel projectId={project._id} />
+          </m.div>
+        )}
+      </main>
+    </AppShell>
+  );
 }
