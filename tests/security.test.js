@@ -105,7 +105,7 @@ describe('P0 Security: Strict Workspace Admission & RBAC', () => {
     ).rejects.toThrow('Workspace access has been revoked by an administrator.');
   });
 
-  it('preserves pre-migration ADMIN records as ADMITTED unless REVOKED', async () => {
+  it('keeps an explicitly pending admin role pending until admission', async () => {
     mockFindOne.mockResolvedValueOnce({
       userId: 'u5',
       role: 'ADMIN',
@@ -114,9 +114,7 @@ describe('P0 Security: Strict Workspace Admission & RBAC', () => {
       save: vi.fn(),
     });
 
-    const member = await memberFor({ userId: 'u5', email: 'owner@example.com', githubLogin: 'owner' });
-    expect(member.role).toBe('ADMIN');
-    expect(member.admissionStatus).toBe('ADMITTED');
+    await expect(memberFor({ userId: 'u5', email: 'owner@example.com', githubLogin: 'owner' })).rejects.toThrow(WorkspaceAccessError);
   });
 
   it('blocks CONTRIBUTOR from maintainer-only actions', async () => {
