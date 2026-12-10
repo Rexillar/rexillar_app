@@ -44,7 +44,7 @@ export async function POST(request) {
     if (channel === 'maintainers' && !['ADMIN', 'MAINTAINER'].includes(member.role)) {
       return NextResponse.json({ success: false, error: 'Maintainer permission required to post in #maintainers.' }, { status: 403 });
     }
-    if (member.role === 'VIEWER') {
+    if (!['ADMIN', 'MAINTAINER'].includes(member.role)) {
       return NextResponse.json({ success: false, error: 'Viewers have read-only access.' }, { status: 403 });
     }
     if (typeof body !== 'string' || !body.trim()) return NextResponse.json({ success: false, error: 'Write a message before sending.' }, { status: 400 });

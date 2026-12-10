@@ -1,19 +1,21 @@
+import { projectRepositoryFilter, readableRepositories } from '@/lib/repository-reads';
 import mongoose from 'mongoose';
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
-import { requireMaintainer, REXILLAR_ORG } from '@/lib/rexillar';
+import { memberFor, requireMaintainer, REXILLAR_ORG } from '@/lib/rexillar';
 import { requireSession } from '@/lib/require-session';
 import OrganizationProject from '@/models/OrganizationProject';
-import WorkspaceIntegration from '@/models/WorkspaceIntegration';
 
 const statuses = new Set(['PROPOSED', 'PLANNED', 'ACTIVE', 'ON_HOLD', 'COMPLETED', 'ARCHIVED']);
 const healthStates = new Set(['ON_TRACK', 'AT_RISK', 'BLOCKED', 'UNKNOWN']);
 function validId(id) { return mongoose.isValidObjectId(id); }
 
 export async function GET(request, { params }) {
-  const { response } = await requireSession(request); if (response) return response;
+  const { session, response } = await requireSession(request); if (response) return response;
   if (!validId(params.id)) return NextResponse.json({ success: false, error: 'Project not found.' }, { status: 404 });
-  try { await dbConnect(); const project = await OrganizationProject.findOne({ _id: params.id, organization: REXILLAR_ORG }).lean(); if (!project) return NextResponse.json({ success: false, error: 'Project not found.' }, { status: 404 }); return NextResponse.json({ success: true, data: project }); } catch (error) { return NextResponse.json({ success: false, error: error.message }, { status: 500 }); }
+  try { await dbConnect(); await memberFor(session); const project = await OrganizationProject.findOne({ _id: params.id, organization: REXILLAR_ORG }).lean(); if (!project) return NextResponse.json({ success: false, error: 'Project not found.' }, { status: 404 }); const repos = await readableRepositories(session, REXILLAR_ORG);
+    if ((project.repositoryNames || []).some(name => !repos.includes(name))) return NextResponse.json({ success: false, error: 'Repository access required.' }, { status: 403 });
+    return NextResponse.json({ success: true, data: project }); } catch (error) { return NextResponse.json({ success: false, error: error.message }, { status: error.status || 500 }); }
 }
 
 export async function PATCH(request, { params }) {
@@ -26,8 +28,9 @@ export async function PATCH(request, { params }) {
     if (statuses.has(body.status)) { update.status = body.status; if (body.status === 'ARCHIVED') update.archivedAt = new Date(); }
     if (healthStates.has(body.health)) update.health = body.health;
     if ('targetDate' in body) update.targetDate = body.targetDate ? new Date(body.targetDate) : null;
-    if (Array.isArray(body.repositoryNames)) { const integration = await WorkspaceIntegration.findOne({ key: 'rexillar-github' }).lean(); const allowed = new Set(integration?.selectedRepositories || []); const repos = [...new Set(body.repositoryNames.map(value => String(value).trim()).filter(Boolean))]; if (repos.some(repo => !allowed.has(repo))) return NextResponse.json({ success: false, error: 'Projects can only link selected workspace repositories.' }, { status: 400 }); update.repositoryNames = repos; }
-    const project = await OrganizationProject.findOneAndUpdate({ _id: params.id, organization: REXILLAR_ORG }, { $set: update }, { new: true });
+    const allowedNames = await readableRepositories(session, REXILLAR_ORG);
+    if (Array.isArray(body.repositoryNames)) { const allowed = new Set(allowedNames); const repos = [...new Set(body.repositoryNames.map(value => String(value).trim()).filter(Boolean))]; if (repos.some(repo => !allowed.has(repo))) return NextResponse.json({ success: false, error: 'Projects can only link selected workspace repositories.' }, { status: 400 }); update.repositoryNames = repos; }
+    const project = await OrganizationProject.findOneAndUpdate({ _id: params.id, organization: REXILLAR_ORG, ...projectRepositoryFilter(allowedNames) }, { $set: update }, { new: true });
     if (!project) return NextResponse.json({ success: false, error: 'Project not found.' }, { status: 404 }); return NextResponse.json({ success: true, data: project });
-  } catch (error) { return NextResponse.json({ success: false, error: error.message }, { status: 500 }); }
+  } catch (error) { return NextResponse.json({ success: false, error: error.message }, { status: error.status || 500 }); }
 }

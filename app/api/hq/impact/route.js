@@ -1,8 +1,9 @@
+import { requireReadableRepository } from '@/lib/repository-reads';
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
 import { analyzeChangeImpact, diffArchitectureSnapshots } from '@/lib/architecture/impact';
 import { scanRepositoryArchitecture } from '@/lib/architecture/scanner';
-import { fetchOrgRepos, getActiveOrg, getDefaultRepo, github, memberFor } from '@/lib/rexillar';
+import { getActiveOrg, getDefaultRepo, github, memberFor } from '@/lib/rexillar';
 import { requireSession } from '@/lib/require-session';
 import ArchitectureSnapshot from '@/models/ArchitectureSnapshot';
 
@@ -19,11 +20,12 @@ export async function GET(request) {
     const activeOrg = await getActiveOrg();
     const params = new URL(request.url).searchParams;
     const repo = (params.get('repo') || '').replace(/[^a-zA-Z0-9_.-]/g, '') || await getDefaultRepo(activeOrg);
+    const allowed = await requireReadableRepository(session, activeOrg, repo);
     const prNumber = params.get('pr') ? Number(params.get('pr')) : null;
     const shaParam = (params.get('sha') || '').replace(/[^a-fA-F0-9]/g, '');
 
     const [orgRepos, recentCommits, openPrs, arch] = await Promise.all([
-      fetchOrgRepos(activeOrg).catch(() => []),
+      allowed.map(name => ({ name })),
       github(`/repos/${encodeURIComponent(activeOrg)}/${encodeURIComponent(repo)}/commits?per_page=15`).catch(() => []),
       github(`/repos/${encodeURIComponent(activeOrg)}/${encodeURIComponent(repo)}/pulls?state=open&per_page=15`).catch(() => []),
       scanRepositoryArchitecture(repo, activeOrg).catch(() => ({ nodes: [], edges: [], commitSha: 'main' })),

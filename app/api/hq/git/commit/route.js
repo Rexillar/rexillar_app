@@ -1,3 +1,4 @@
+import { requireReadableRepository } from '@/lib/repository-reads';
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
 import { getActiveOrg, github, memberFor } from '@/lib/rexillar';
@@ -21,6 +22,7 @@ export async function GET(request) {
     }
 
     const activeOrg = await getActiveOrg();
+    await requireReadableRepository(session, activeOrg, repo);
     const detail = await github(`/repos/${encodeURIComponent(activeOrg)}/${encodeURIComponent(repo)}/commits/${sha}`);
     return NextResponse.json({
       success: true,

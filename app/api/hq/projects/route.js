@@ -1,3 +1,4 @@
+import { readableRepositories } from '@/lib/repository-reads';
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
 import { fetchOrgRepos, memberFor, requireMaintainer, REXILLAR_ORG } from '@/lib/rexillar';
@@ -60,18 +61,13 @@ export async function GET(request) {
       WorkspaceIntegration.findOne({ key: 'rexillar-github' }).lean(),
     ]);
 
-    if (!status && projects.length === 0) {
+    if (!status && projects.length === 0 && ['ADMIN', 'MAINTAINER'].includes(member.role)) {
       await bootstrapOrgProjects(integration);
       projects = await OrganizationProject.find(filter).sort({ updatedAt: -1 }).lean();
     }
 
-    let repositories = integration?.selectedRepositories || [];
-    if (!repositories.length) {
-      try {
-        const orgRepos = await fetchOrgRepos();
-        repositories = orgRepos.map(r => r.name);
-      } catch {}
-    }
+    const repositories = await readableRepositories(session, REXILLAR_ORG);
+    projects = projects.filter(project => (project.repositoryNames || []).every(name => repositories.includes(name)));
 
     return NextResponse.json({
       success: true,
@@ -102,12 +98,7 @@ export async function POST(request) {
       return NextResponse.json({ success: false, error: 'Provide a project identifier using letters, numbers, hyphens, or underscores.' }, { status: 400 });
     }
 
-    const integration = await WorkspaceIntegration.findOne({ key: 'rexillar-github' }).lean();
-    let allowedRepositories = new Set(integration?.selectedRepositories || []);
-    if (allowedRepositories.size === 0) {
-      const orgRepos = await fetchOrgRepos().catch(() => []);
-      allowedRepositories = new Set(orgRepos.map(r => r.name));
-    }
+    const allowedRepositories = new Set(await readableRepositories(session, REXILLAR_ORG));
 
     const repositoryNames = Array.isArray(body.repositoryNames)
       ? [...new Set(body.repositoryNames.map(value => String(value).trim()).filter(Boolean))]

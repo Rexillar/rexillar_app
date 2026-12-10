@@ -20,3 +20,7 @@
 - **Webhook HMAC:** `webhookValid()` verifies `X-Hub-Signature-256` using `crypto.timingSafeEqual` with buffer-length parity checks.
 - **Path Traversal Guard:** `validateDocPath()` restricts `/hq/docs` reads and writes strictly to `README.md` or `docs/**/*.md`.
 - **Immutable Audits:** `GitHubAudit` and `DocumentationAudit` record actor, target, action, and outcome.
+
+## Platform and organization access
+
+Public exploration reads anonymous GitHub data. Personal records use the signed-in account. Shared services still check organization admission. GitHub issue writes require explicit installation configuration, a selected repository, the matching stable GitHub ID and current GitHub write permission. The organization default on GitHub is read. Main requires a pull request and a passing verify check.

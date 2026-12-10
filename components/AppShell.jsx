@@ -320,6 +320,9 @@ function CurrentNavigation({ collapsed }) {
 }
 
 export default function AppShell({ children }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const activeWorkspace = pathname.startsWith('/personal') ? '/personal' : pathname.startsWith('/rexillar') ? '/rexillar' : '/hq';
   const [collapsed, setCollapsed] = useState(false);
   const [cmdkOpen, setCmdkOpen] = useState(false);
   const [contextOpen, setContextOpen] = useState(false);
@@ -356,6 +359,11 @@ export default function AppShell({ children }) {
 
           <header className="flex h-[52px] shrink-0 items-center justify-between gap-2 border-b border-white/[0.07] bg-[#0C0D10]/85 px-3 backdrop-blur-md md:px-6">
             <div className="flex min-w-0 flex-1 items-center gap-2">
+              <select aria-label="Switch workspace" className="max-w-32 rounded border border-white/10 bg-zinc-900 px-1 py-1 text-xs" value={activeWorkspace} onChange={event => router.push(event.target.value)}>
+                <option value="/personal">My Workspace</option>
+                <option value="/rexillar">Rexillar · Public</option>
+                <option value="/hq">Organization HQ</option>
+              </select>
               <button
                 type="button"
                 onClick={toggleSidebar}

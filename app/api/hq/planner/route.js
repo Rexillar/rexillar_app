@@ -1,3 +1,4 @@
+import { projectRepositoryFilter, readableRepositories } from '@/lib/repository-reads';
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
 import { memberFor, REXILLAR_ORG } from '@/lib/rexillar';
@@ -25,11 +26,13 @@ export async function GET(request) {
     await dbConnect();
     await memberFor(session);
 
-    const [projects, tasks, githubRecords, decisionCount] = await Promise.all([
-      OrganizationProject.find({ organization: REXILLAR_ORG }).sort({ targetDate: 1, updatedAt: -1 }).lean(),
-      OrganizationTask.find({ organization: REXILLAR_ORG }).select('projectId status priority ownerGithubLogin').lean(),
-      GitHubRecord.find({ org: REXILLAR_ORG, state: 'open' }).select('kind repository assignees').lean(),
-      OrganizationDecision.countDocuments({ organization: REXILLAR_ORG }),
+    const allowed = await readableRepositories(session, REXILLAR_ORG);
+    const projects = await OrganizationProject.find({ organization: REXILLAR_ORG, ...projectRepositoryFilter(allowed) }).sort({ targetDate: 1, updatedAt: -1 }).lean();
+    const ids = projects.map(p => p._id);
+    const [tasks, githubRecords, decisionCount] = await Promise.all([
+      OrganizationTask.find({ organization: REXILLAR_ORG, projectId: { $in: ids } }).select('projectId status priority ownerGithubLogin').lean(),
+      GitHubRecord.find({ org: REXILLAR_ORG, repository: { $in: allowed }, state: 'open' }).select('kind repository assignees').lean(),
+      OrganizationDecision.countDocuments({ organization: REXILLAR_ORG, projectId: { $in: ids } }),
     ]);
 
     const statusCounts = Object.fromEntries(STATUS_ORDER.map(s => [s, 0]));

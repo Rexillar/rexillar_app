@@ -24,7 +24,7 @@ export default function KnowledgePage() {
   const [form, setForm] = useState({ title: '', category: 'ARCHITECTURE', content: '' });
   const [error, setError] = useState('');
 
-  const canWrite = role !== 'VIEWER';
+  const canWrite = ['ADMIN', 'MAINTAINER'].includes(role);
   const canEdit = role === 'ADMIN' || role === 'MAINTAINER';
 
   const load = useCallback(async (sync = false) => {

@@ -1,7 +1,8 @@
+import { requireReadableRepository } from '@/lib/repository-reads';
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
 import { validateDocPath } from '@/lib/docs-path';
-import { fetchOrgRepos, getActiveOrg, getDefaultRepo, getGitHubAuthToken, github, memberFor } from '@/lib/rexillar';
+import { getActiveOrg, getDefaultRepo, getGitHubAuthToken, github, memberFor } from '@/lib/rexillar';
 import { requireSession } from '@/lib/require-session';
 import DocumentationAudit from '@/models/DocumentationAudit';
 import DocumentationDraft from '@/models/DocumentationDraft';
@@ -19,10 +20,11 @@ export async function GET(request) {
     const activeOrg = await getActiveOrg();
     const params = new URL(request.url).searchParams;
     const repo = (params.get('repo') || '').replace(/[^a-zA-Z0-9_.-]/g, '') || await getDefaultRepo(activeOrg);
+    const allowed = await requireReadableRepository(session, activeOrg, repo);
     const requestedPath = validateDocPath(params.get('path') || 'README.md') || 'README.md';
 
     const [orgRepos, treeRes, fileRes, drafts, audits, token] = await Promise.all([
-      fetchOrgRepos(activeOrg).catch(() => []),
+      allowed.map(name => ({ name })),
       github(`/repos/${encodeURIComponent(activeOrg)}/${encodeURIComponent(repo)}/git/trees/HEAD?recursive=1`).catch(() => ({ tree: [] })),
       github(`/repos/${encodeURIComponent(activeOrg)}/${encodeURIComponent(repo)}/contents/${requestedPath}`).catch(() => null),
       DocumentationDraft.find({ organization: activeOrg, repository: repo }).sort({ updatedAt: -1 }).lean(),
@@ -54,11 +56,11 @@ export async function GET(request) {
         drafts,
         audits,
         role: member.role,
-        writeCapable: Boolean(token),
+        writeCapable: Boolean(token) && ['ADMIN', 'MAINTAINER'].includes(member.role),
       },
     });
   } catch (error) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    return NextResponse.json({ success: false, error: error.message }, { status: error.status || 500 });
   }
 }
 
@@ -69,8 +71,8 @@ export async function POST(request) {
   try {
     await dbConnect();
     const member = await memberFor(session);
-    if (member.role === 'VIEWER') {
-      return NextResponse.json({ success: false, error: 'Contributor or maintainer permission required to save drafts.' }, { status: 403 });
+    if (!['ADMIN', 'MAINTAINER'].includes(member.role)) {
+      return NextResponse.json({ success: false, error: 'Maintainer permission required to save drafts.' }, { status: 403 });
     }
 
     const activeOrg = await getActiveOrg();
@@ -113,6 +115,6 @@ export async function POST(request) {
 
     return NextResponse.json({ success: true, data: draft });
   } catch (error) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    return NextResponse.json({ success: false, error: error.message }, { status: error.status || 500 });
   }
 }

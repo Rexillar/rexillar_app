@@ -1,3 +1,4 @@
+import { requireReadableRepository } from '@/lib/repository-reads';
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
 import { getActiveOrg, getDefaultRepo, github, memberFor } from '@/lib/rexillar';
@@ -16,6 +17,7 @@ export async function GET(request) {
     const activeOrg = await getActiveOrg();
     const params = new URL(request.url).searchParams;
     const repo = (params.get('repo') || '').replace(/[^a-zA-Z0-9_.-]/g, '') || await getDefaultRepo(activeOrg);
+    await requireReadableRepository(session, activeOrg, repo);
     const ref = (params.get('ref') || 'HEAD').replace(/[^a-zA-Z0-9_./-]/g, '');
     const filePath = (params.get('path') || '').replace(/^\/+/, '');
 

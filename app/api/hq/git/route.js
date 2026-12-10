@@ -1,6 +1,7 @@
+import { requireReadableRepository } from '@/lib/repository-reads';
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
-import { fetchOrgRepos, getActiveOrg, getDefaultRepo, github, memberFor } from '@/lib/rexillar';
+import { getActiveOrg, getDefaultRepo, github, memberFor } from '@/lib/rexillar';
 import { requireSession } from '@/lib/require-session';
 
 export const runtime = 'nodejs';
@@ -16,10 +17,11 @@ export async function GET(request) {
     const activeOrg = await getActiveOrg();
     const params = new URL(request.url).searchParams;
     const repo = (params.get('repo') || '').replace(/[^a-zA-Z0-9_.-]/g, '') || await getDefaultRepo(activeOrg);
+    const allowed = await requireReadableRepository(session, activeOrg, repo);
     const branchParam = (params.get('branch') || '').replace(/[^a-zA-Z0-9_./-]/g, '');
 
     const [orgRepos, branches, tags] = await Promise.all([
-      fetchOrgRepos(activeOrg).catch(() => []),
+      allowed.map(name => ({ name })),
       github(`/repos/${encodeURIComponent(activeOrg)}/${encodeURIComponent(repo)}/branches?per_page=50`).catch(() => []),
       github(`/repos/${encodeURIComponent(activeOrg)}/${encodeURIComponent(repo)}/tags?per_page=20`).catch(() => []),
     ]);
@@ -66,6 +68,6 @@ export async function GET(request) {
       },
     });
   } catch (error) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    return NextResponse.json({ success: false, error: error.message }, { status: error.status || 500 });
   }
 }

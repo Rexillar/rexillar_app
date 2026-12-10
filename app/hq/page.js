@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   Users,
 } from 'lucide-react';
+import PublicRepositories from '@/components/PublicRepositories';
 import AppShell from '@/components/AppShell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -69,6 +70,7 @@ function QueueCard({ title, subtitle, items, empty, tone = 'neutral' }) {
 export default function HqPage() {
   const [triage, setTriage] = useState([]);
   const [members, setMembers] = useState([]);
+  const [restricted, setRestricted] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -76,6 +78,7 @@ export default function HqPage() {
     setLoading(true);
     try {
       const response = await fetch('/api/rexillar/triage', { credentials: 'include' });
+      if (response.status === 403) { setRestricted(true); return; }
       const data = await response.json();
       if (!data.success) throw new Error(data.error);
       setTriage(data.data || []);
@@ -96,6 +99,7 @@ export default function HqPage() {
   );
   const unassigned = useMemo(() => triage.filter(item => !item.assignees?.length), [triage]);
 
+  if (restricted) return <PublicRepositories restricted />;
   return (
     <AppShell>
       <m.main

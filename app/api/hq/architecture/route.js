@@ -1,7 +1,8 @@
+import { requireReadableRepository } from '@/lib/repository-reads';
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
 import { scanRepositoryArchitecture } from '@/lib/architecture/scanner';
-import { getActiveOrg, getDefaultRepo, github, memberFor } from '@/lib/rexillar';
+import { getActiveOrg, getDefaultRepo, github, memberFor, requireMaintainer } from '@/lib/rexillar';
 import { requireSession } from '@/lib/require-session';
 import ArchitectureSnapshot from '@/models/ArchitectureSnapshot';
 
@@ -127,6 +128,7 @@ export async function GET(request) {
     const activeOrg = await getActiveOrg();
     const params = new URL(request.url).searchParams;
     const repo = (params.get('repo') || '').replace(/[^a-zA-Z0-9_.-]/g, '') || await getDefaultRepo(activeOrg);
+    await requireReadableRepository(session, activeOrg, repo);
     const mode = params.get('mode') || 'tech-stack';
 
     const [baseGraph, snapshots] = await Promise.all([
@@ -151,7 +153,7 @@ export async function POST(request) {
 
   try {
     await dbConnect();
-    await memberFor(session);
+    await requireMaintainer(session);
     const body = await request.json();
 
     const activeOrg = await getActiveOrg();

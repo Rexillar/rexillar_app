@@ -7,7 +7,7 @@ import GitHubRecord from '@/models/GitHubRecord';
 import OrganizationTask from '@/models/OrganizationTask';
 import WorkspaceMember from '@/models/WorkspaceMember';
 
-const ROLES = new Set(['ADMIN', 'MAINTAINER', 'CONTRIBUTOR', 'VIEWER']);
+const ROLES = new Set(['ADMIN', 'MAINTAINER', 'MENTOR', 'CONTRIBUTOR', 'VIEWER']);
 const ADMISSION_STATES = new Set(['PENDING', 'ADMITTED', 'REVOKED']);
 
 export async function GET(request) {

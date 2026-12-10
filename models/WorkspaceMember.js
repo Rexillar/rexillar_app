@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 
 const WorkspaceMemberSchema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, unique: true, index: true },
-  role: { type: String, enum: ['ADMIN', 'MAINTAINER', 'CONTRIBUTOR', 'VIEWER'], default: 'CONTRIBUTOR' },
+  role: { type: String, enum: ['ADMIN', 'MAINTAINER', 'MENTOR', 'CONTRIBUTOR', 'VIEWER'], default: 'CONTRIBUTOR' },
   admissionStatus: {
     type: String,
     enum: ['PENDING', 'ADMITTED', 'REVOKED'],
