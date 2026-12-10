@@ -62,6 +62,8 @@ export async function middleware(request) {
   const session = await getValidSession(authCookie?.value);
   if (!session) {
     if (isApi) return NextResponse.json({ success: false, error: 'Authentication required' }, { status: 401 });
+    const publicViews = { '/hq/architecture': 'architecture', '/hq/git': 'git', '/hq/docs': 'docs', '/hq/knowledge': 'docs', '/hq/impact': 'pulls', '/hq/triage': 'issues', '/hq/release': 'releases', '/hq/delivery': 'releases' };
+    if (publicViews[pathname]) return NextResponse.redirect(new URL('/explore/' + publicViews[pathname], request.url));
     const loginUrl = new URL('/login', request.url);
     return NextResponse.redirect(loginUrl);
   }

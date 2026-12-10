@@ -322,7 +322,7 @@ function CurrentNavigation({ collapsed }) {
 export default function AppShell({ children }) {
   const router = useRouter();
   const pathname = usePathname();
-  const activeWorkspace = pathname.startsWith('/personal') ? '/personal' : pathname.startsWith('/rexillar') ? '/rexillar' : '/hq';
+  const activeWorkspace = pathname.startsWith('/personal') ? '/personal' : (pathname.startsWith('/rexillar') || pathname.startsWith('/explore')) ? '/rexillar' : '/hq';
   const [collapsed, setCollapsed] = useState(false);
   const [cmdkOpen, setCmdkOpen] = useState(false);
   const [contextOpen, setContextOpen] = useState(false);

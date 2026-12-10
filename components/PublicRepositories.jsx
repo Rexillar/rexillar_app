@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import AppShell from '@/components/AppShell';
 
-export default function PublicRepositories({ restricted = false }) {
+export default function PublicRepositories() {
   const [repos, setRepos] = useState(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -29,7 +29,6 @@ export default function PublicRepositories({ restricted = false }) {
   }, [attempt]);
   return <AppShell><main className="space-y-6">
     <header><h1 className="text-2xl font-semibold">Explore Rexillar</h1><p className="text-zinc-400">Browse public repositories and find work to contribute to.</p></header>
-    {restricted && <p role="status">Your personal workspace and public repositories are available. An organization manager must grant access to restricted resources.</p>}
     <nav aria-label="Workspace"  className="flex flex-wrap gap-4 text-lime-300"><Link href="/personal">My Workspace</Link><Link href="/hq">Organization workspace</Link></nav>
     {error ? <div role="alert">{error} <button className="underline" onClick={() => setAttempt(n => n + 1)}>Retry</button></div> : !repos ? <p role="status">Loading repositories…</p> : !repos.length ? <p>No public repositories yet.</p> :
     repos.map(repo => {
@@ -38,7 +37,7 @@ export default function PublicRepositories({ restricted = false }) {
         <Link className="text-sm text-lime-300" href={'/rexillar/history/' + encodeURIComponent(repo.name)}>Inspect Git history</Link>
         <h2 className="text-lg font-medium"><a href={base}>{repo.name}</a></h2>
         {repo.description && <p className="text-sm text-zinc-400">{repo.description}</p>}
-        <nav aria-label={repo.name + ' resources'} className="flex flex-wrap gap-4 text-sm text-lime-300">{[['Git history','/commits'],['Branches','/branches'],['Issues','/issues'],['Pull requests','/pulls'],['Releases','/releases'],['Good first issues','/contribute']].map(([label,path]) => <a key={path} href={base + path}>{label}</a>)}</nav>
+        <nav aria-label={repo.name + ' resources'} className="flex flex-wrap gap-4 text-sm text-lime-300">{[['Architecture','architecture'],['Branches','branches'],['Issues','issues'],['Pull requests','pulls'],['Releases','releases'],['Documentation','docs']].map(([label,section]) => <Link key={section} href={'/explore/' + section + '?repo=' + encodeURIComponent(repo.name)}>{label}</Link>)}</nav>
       </article>;
     })}</main></AppShell>;
 }
