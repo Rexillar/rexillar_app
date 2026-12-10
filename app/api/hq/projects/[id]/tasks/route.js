@@ -1,9 +1,10 @@
 import mongoose from 'mongoose';
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
-import { memberFor, requireMaintainer, REXILLAR_ORG } from '@/lib/rexillar';
+import { memberFor, REXILLAR_ORG } from '@/lib/rexillar';
 import { requireSession } from '@/lib/require-session';
 import OrganizationProject from '@/models/OrganizationProject';
+import WorkspaceMember from '@/models/WorkspaceMember';
 import OrganizationTask from '@/models/OrganizationTask';
 
 const statuses = new Set(['BACKLOG', 'TODO', 'IN_PROGRESS', 'IN_REVIEW', 'BLOCKED', 'DONE', 'CANCELLED']);
@@ -22,5 +23,9 @@ export async function GET(request, { params }) {
 export async function POST(request, { params }) {
   const { session, response } = await requireSession(request); if (response) return response;
   if (!validId(params.id)) return NextResponse.json({ success: false, error: 'Project not found.' }, { status: 404 });
-  try { await dbConnect(); const member = await requireMaintainer(session); const project = await projectFor(params.id); if (!project) return NextResponse.json({ success: false, error: 'Project not found.' }, { status: 404 }); const body = await request.json(); const title = String(body.title || '').trim(); const linkedGitHubUrl = String(body.linkedGitHubUrl || '').trim(); if (!title || title.length > 240) return NextResponse.json({ success: false, error: 'Provide a task title of 240 characters or fewer.' }, { status: 400 }); if (!validGitHubUrl(linkedGitHubUrl)) return NextResponse.json({ success: false, error: 'Link only Rexillar GitHub issues or pull requests.' }, { status: 400 }); const task = await OrganizationTask.create({ organization: REXILLAR_ORG, projectId: project._id, title, description: String(body.description || '').trim(), status: statuses.has(body.status) ? body.status : 'TODO', priority: priorities.has(body.priority) ? body.priority : 'MEDIUM', ownerUserId: session.userId, ownerGithubLogin: member.githubLogin || session.githubLogin || '', linkedGitHubUrl, dueDate: body.dueDate ? new Date(body.dueDate) : null }); return NextResponse.json({ success: true, data: task }, { status: 201 }); } catch (error) { return NextResponse.json({ success: false, error: error.message }, { status: 500 }); }
+  try { await dbConnect(); const member = await memberFor(session);
+    if (!['ADMIN', 'MAINTAINER', 'MENTOR'].includes(member.role)) return NextResponse.json({ success: false, error: 'Task assignment permission required.' }, { status: 403 }); const project = await projectFor(params.id); if (!project) return NextResponse.json({ success: false, error: 'Project not found.' }, { status: 404 }); const body = await request.json(); const title = String(body.title || '').trim(); const linkedGitHubUrl = String(body.linkedGitHubUrl || '').trim(); if (!title || title.length > 240) return NextResponse.json({ success: false, error: 'Provide a task title of 240 characters or fewer.' }, { status: 400 }); if (!validGitHubUrl(linkedGitHubUrl)) return NextResponse.json({ success: false, error: 'Link only Rexillar GitHub issues or pull requests.' }, { status: 400 }); const login = String(body.assignee || '').trim().toLowerCase().replace(/^@/, '');
+    const owner = login ? await WorkspaceMember.findOne({ githubLogin: login, admissionStatus: 'ADMITTED', role: { $ne: 'VIEWER' } }) : member;
+    if (!owner) return NextResponse.json({ success: false, error: 'Choose an admitted contributor.' }, { status: 400 });
+    const task = await OrganizationTask.create({ organization: REXILLAR_ORG, projectId: project._id, title, description: String(body.description || '').trim(), status: statuses.has(body.status) ? body.status : 'TODO', priority: priorities.has(body.priority) ? body.priority : 'MEDIUM', ownerUserId: owner.userId, ownerGithubLogin: owner.githubLogin || '', linkedGitHubUrl, dueDate: body.dueDate ? new Date(body.dueDate) : null }); return NextResponse.json({ success: true, data: task }, { status: 201 }); } catch (error) { return NextResponse.json({ success: false, error: error.message }, { status: 500 }); }
 }

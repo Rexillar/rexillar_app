@@ -144,19 +144,14 @@ describe('P0 Security: Strict Workspace Admission & RBAC', () => {
     expect(maint.role).toBe('MAINTAINER');
   });
 
-  it('auto-admits the first user as ADMIN when workspace has zero existing members', async () => {
+  it('keeps the first unassigned account pending for restricted resources', async () => {
     process.env.REXILLAR_ADMIN_EMAILS = '';
     process.env.REXILLAR_ADMIN_LOGINS = '';
-    mockCountDocuments.mockResolvedValueOnce(0);
-    mockFindOneAndUpdate.mockResolvedValueOnce({
-      userId: 'u-first',
-      role: 'ADMIN',
-      admissionStatus: 'ADMITTED',
-    });
-
-    const member = await resolveMembership({ userId: 'u-first', email: 'founder@example.com', githubLogin: 'founder' });
-    expect(member.role).toBe('ADMIN');
-    expect(member.admissionStatus).toBe('ADMITTED');
+    mockFindOne.mockResolvedValueOnce(null);
+    mockCreate.mockImplementationOnce(async member => member);
+    const member = await resolveMembership({ userId: 'first', githubLogin: 'reader' });
+    expect(member).toMatchObject({ role: 'CONTRIBUTOR', admissionStatus: 'PENDING' });
+    expect(mockFindOneAndUpdate).not.toHaveBeenCalled();
   });
 });
 

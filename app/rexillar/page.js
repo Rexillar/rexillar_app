@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { m } from 'motion/react';
 import { ExternalLink, Plus, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
+import PublicRepositories from '@/components/PublicRepositories';
 import AppShell from '@/components/AppShell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -15,9 +16,14 @@ const views = { team: 'Team Today', mywork: 'My Work', issues: 'Issues & PRs' };
 export default function OpenThreadPage() {
   return (
     <Suspense fallback={<AppShell><p className="text-xs text-zinc-400" role="status">Loading workspace…</p></AppShell>}>
-      <OpenThreadView />
+      <WorkspaceEntry />
     </Suspense>
   );
+}
+
+function WorkspaceEntry() {
+  const params = useSearchParams();
+  return Object.hasOwn(views, params.get('view')) ? <OpenThreadView /> : <PublicRepositories />;
 }
 
 function OpenThreadView() {
@@ -127,12 +133,12 @@ function OpenThreadView() {
             </p>
           </div>
           <div className="flex items-center gap-2">
-            {view === 'issues' && (
+            {view === 'issues' && ['ADMIN', 'MAINTAINER'].includes(queue.role) && (
               <Button variant="secondary" size="sm" onClick={() => setCreating(v => !v)}>
                 <Plus size={14} /> Create issue
               </Button>
             )}
-            <Button variant="primary" size="sm" onClick={sync} disabled={syncing}>
+            <Button variant="primary" size="sm" onClick={sync} disabled={syncing || !['ADMIN', 'MAINTAINER'].includes(queue.role)}>
               <RefreshCw size={14} className={syncing ? 'animate-spin' : ''} />
               {syncing ? 'Syncing…' : 'Refresh GitHub'}
             </Button>
@@ -180,7 +186,7 @@ function OpenThreadView() {
         ) : (
           <Queue
             records={displayed}
-            members={view === 'mywork' ? [] : queue.members || []}
+            members={view === 'mywork' || !['ADMIN', 'MAINTAINER', 'MENTOR'].includes(queue.role) ? [] : queue.members || []}
             assign={assign}
             empty={emptyHint}
             onViewAll={view === 'mywork' && records.length ? () => setView('issues') : null}

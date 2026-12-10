@@ -69,8 +69,8 @@ export async function POST(request) {
   try {
     await dbConnect();
     const member = await memberFor(session);
-    if (member.role === 'VIEWER') {
-      return NextResponse.json({ success: false, error: 'Contributor or maintainer permission required to save drafts.' }, { status: 403 });
+    if (!['ADMIN', 'MAINTAINER'].includes(member.role)) {
+      return NextResponse.json({ success: false, error: 'Maintainer permission required to save drafts.' }, { status: 403 });
     }
 
     const activeOrg = await getActiveOrg();

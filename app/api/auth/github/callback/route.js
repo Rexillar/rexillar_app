@@ -21,9 +21,11 @@ export async function GET(request) {
     if (user && user.primaryGithubId && user.primaryGithubId !== profile.id) return failed(request, 'This OPS account is already linked to another GitHub identity.');
     if (!user) user = new User({ primaryGithubId: profile.id, githubLogin: profile.login, primaryEmail: profile.email, displayName: profile.name, authProvider: 'github' });
     else { user.primaryGithubId = profile.id; user.githubLogin = profile.login; user.primaryEmail = profile.email; user.displayName = profile.name; user.authProvider = 'github'; }
+    user.avatarUrl = profile.avatarUrl;
+    user.personalWorkspaceCreatedAt ||= new Date();
     await user.save();
     if (state) await OAuthState.deleteOne({ _id: state._id });
-    const response = NextResponse.redirect(new URL('/rexillar?view=mywork', request.url));
+    const response = NextResponse.redirect(new URL('/rexillar', request.url));
     response.cookies.set({ name: SESSION_COOKIE, value: await createSession(user), httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: SESSION_MAX_AGE_SECONDS });
     response.cookies.set({ name: OAUTH_STATE_COOKIE, value: '', httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 0 });
     return response;

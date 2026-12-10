@@ -401,3 +401,18 @@ test.describe('P0/P1 Authenticated Workstation, Isolation & Accessibility Gates'
     }
   });
 });
+
+test('pending contributor can explore public Git and switch to personal work', async ({ page, context }) => {
+  await context.addCookies([{ name: 'ops_session', value: await createTestSessionCookie(), domain: '127.0.0.1', path: '/' }]);
+  await mockAuthenticatedWorkspace(page, { admissionStatus: 'PENDING', role: 'CONTRIBUTOR' });
+  await page.route('https://api.github.com/orgs/Rexillar/repos?**', route => route.fulfill({
+    json: [{ id: 1, name: 'public-example', private: false, owner: { login: 'Rexillar' } }]
+  }));
+  await page.goto('/rexillar');
+  await expect(page.getByRole('heading', { name: 'Explore Rexillar' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Inspect Git history' })).toHaveAttribute('href', '/rexillar/history/public-example');
+  await page.goto('/hq/git');
+  await expect(page.getByRole('heading', { name: 'Explore Rexillar' })).toBeVisible();
+  await page.getByRole('combobox', { name: 'Switch workspace' }).selectOption('/personal');
+  await expect(page).toHaveURL(/\/personal$/);
+});

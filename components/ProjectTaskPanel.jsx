@@ -18,6 +18,7 @@ const labels = {
 
 export default function ProjectTaskPanel({ projectId }) {
   const [tasks, setTasks] = useState([]);
+  const [login, setLogin] = useState('');
   const [role, setRole] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -37,6 +38,7 @@ export default function ProjectTaskPanel({ projectId }) {
       const result = await response.json();
       if (!result.success) throw new Error(result.error || 'Could not load project tasks.');
       setTasks(result.data || []);
+      setLogin(result.member?.githubLogin || '');
       setRole(result.member?.role || '');
       setError('');
     } catch (reason) {
@@ -243,6 +245,7 @@ export default function ProjectTaskPanel({ projectId }) {
                 <p>This creates Rexillar-only work. It does not create or modify a GitHub issue.</p>
               </div>
               <form onSubmit={create}>
+                <label>Assign to GitHub username<input className="input" value={form.assignee || ''} placeholder="Yourself" onChange={e => setForm(current => ({ ...current, assignee: e.target.value }))} /></label>
                 <label>
                   Task title
                   <input

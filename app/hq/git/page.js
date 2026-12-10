@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { m } from 'motion/react';
 import { ExternalLink, FileCode2, FolderTree, GitBranch, GitCommitHorizontal, RefreshCw, Shield, Tag } from 'lucide-react';
+import PublicRepositories from '@/components/PublicRepositories';
 import AppShell from '@/components/AppShell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -79,6 +80,7 @@ export default function GitStationPage() {
   const [fileSearch, setFileSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const [restricted, setRestricted] = useState(false);
   const [error, setError] = useState('');
 
   const load = useCallback(async (targetRepo, targetBranch) => {
@@ -87,6 +89,7 @@ export default function GitStationPage() {
       const q = new URLSearchParams({ repo: targetRepo });
       if (targetBranch) q.set('branch', targetBranch);
       const res = await fetch(`/api/hq/git?${q}`, { credentials: 'include' });
+      if (res.status === 403) { setRestricted(true); return; }
       const json = await res.json();
       if (!json.success) throw new Error(json.error || 'Could not load Git history.');
       setData(json.data);
@@ -146,6 +149,7 @@ export default function GitStationPage() {
     return q ? treeFiles.filter(f => f.path.toLowerCase().includes(q)) : treeFiles;
   }, [treeFiles, fileSearch]);
 
+  if (restricted) return <PublicRepositories restricted />;
   return (
     <AppShell>
       <main className="space-y-5">

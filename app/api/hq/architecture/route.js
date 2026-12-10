@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
 import { scanRepositoryArchitecture } from '@/lib/architecture/scanner';
-import { getActiveOrg, getDefaultRepo, github, memberFor } from '@/lib/rexillar';
+import { getActiveOrg, getDefaultRepo, github, memberFor, requireMaintainer } from '@/lib/rexillar';
 import { requireSession } from '@/lib/require-session';
 import ArchitectureSnapshot from '@/models/ArchitectureSnapshot';
 
@@ -151,7 +151,7 @@ export async function POST(request) {
 
   try {
     await dbConnect();
-    await memberFor(session);
+    await requireMaintainer(session);
     const body = await request.json();
 
     const activeOrg = await getActiveOrg();

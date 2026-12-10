@@ -80,7 +80,7 @@ export async function GET(request) {
       .sort({ updatedAt: -1 })
       .lean();
 
-    if (forceSync || docs.length === 0) {
+    if (['ADMIN', 'MAINTAINER'].includes(member.role) && (forceSync || docs.length === 0)) {
       await syncGitDocsToKnowledge(activeOrg);
       docs = await OrganizationDocument.find({ organization: activeOrg })
         .sort({ updatedAt: -1 })
@@ -104,8 +104,8 @@ export async function POST(request) {
   try {
     await dbConnect();
     const member = await memberFor(session);
-    if (member.role === 'VIEWER') {
-      return NextResponse.json({ success: false, error: 'Contributor or maintainer permission required.' }, { status: 403 });
+    if (!['ADMIN', 'MAINTAINER'].includes(member.role)) {
+      return NextResponse.json({ success: false, error: 'Maintainer permission required.' }, { status: 403 });
     }
     const body = await request.json();
     const title = String(body.title || '').trim();
