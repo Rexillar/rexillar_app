@@ -9,6 +9,12 @@ const SESSION_COOKIE = 'ops_session';
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 const SESSION_RENEWAL_WINDOW_SECONDS = 60 * 60 * 24 * 7;
 const encoder = new TextEncoder();
+const publicPages = new Set(['/', '/login', '/demo', '/about', '/privacy', '/terms']);
+const workspacePages = ['/hq', '/rexillar', '/team', '/personal', '/account'];
+const workspaceApis = ['/api/hq', '/api/rexillar', '/api/personal', '/api/tasks'];
+const publicAuthApis = new Set(['/api/auth/github/start', '/api/auth/github/callback', '/api/auth/login', '/api/auth/logout', '/api/auth/me']);
+const isWithin = (pathname, route) => pathname === route || pathname.startsWith(route + '/');
+const legacyPages = ['/books', '/calendar', '/college', '/forge', '/gate', '/gsoc', '/learning', '/life', '/meetings', '/people', '/projects', '/reviews', '/tasks', '/today', '/index.html'];
 
 async function getValidSession(token) {
   const secret = process.env.SESSION_SECRET;
@@ -36,45 +42,26 @@ export async function middleware(request) {
   const { pathname } = request.nextUrl;
   const authCookie = request.cookies.get(SESSION_COOKIE);
 
-  // Check if running in Capacitor (Android app) - local server
-  const host = request.headers.get('host') || '';
-  const isLocalCapacitor = host.includes('localhost') || host.includes('127.0.0.1');
-
-  // Allow static assets, images, next internal files, and auth API routes
-  if (
-    pathname.startsWith('/_next') ||
-    pathname.startsWith('/api/auth') ||
-    pathname === '/login' ||
-    pathname === '/about' ||
-    pathname === '/demo' ||
-    pathname === '/privacy' ||
-    pathname === '/terms' ||
-    pathname.includes('.')
-  ) {
+  if (publicPages.has(pathname) || isWithin(pathname, '/_next') || publicAuthApis.has(pathname)) {
     return NextResponse.next();
   }
 
-  // The product landing page is public. The workspace itself remains
-  // authenticated on web; local Capacitor handling is retained for the
-  // existing native shell until the release origin is migrated.
-  if (pathname === '/') return NextResponse.next();
-
-  // Skip authentication for local Capacitor/Android app
-  if (isLocalCapacitor) {
-    return NextResponse.next();
+  if (legacyPages.some(route => isWithin(pathname, route))) {
+    const destination = pathname === '/index.html' ? '/' : isWithin(pathname, '/tasks') ? '/personal' : '/hq';
+    return NextResponse.redirect(new URL(destination, request.url));
   }
 
-  // The former student/startup modules are deliberately retired from Open
-  // Thread. Their MongoDB collections are not touched; only old UI URLs move
-  // people into the GitHub workspace.
-  const retiredSurfaces = ['/books', '/college', '/forge', '/gate', '/gsoc', '/learning', '/life', '/meetings', '/people', '/projects', '/reviews', '/today'];
-  if (retiredSurfaces.some(route => pathname === route || pathname.startsWith(`${route}/`))) {
-    return NextResponse.redirect(new URL('/rexillar?view=my-work', request.url));
+  const isApi = isWithin(pathname, '/api');
+  if (isApi && !workspaceApis.some(route => isWithin(pathname, route))) {
+    return NextResponse.json({ success: false, error: 'Not found' }, { status: 404 });
   }
+  // GitHub authenticates webhook requests with its signature in the handler.
+  if (pathname === '/api/rexillar/webhook') return NextResponse.next();
+  if (!isApi && !workspacePages.some(route => isWithin(pathname, route))) return NextResponse.next();
 
-  // If user is not authenticated, redirect to /login
   const session = await getValidSession(authCookie?.value);
   if (!session) {
+    if (isApi) return NextResponse.json({ success: false, error: 'Authentication required' }, { status: 401 });
     const loginUrl = new URL('/login', request.url);
     return NextResponse.redirect(loginUrl);
   }
