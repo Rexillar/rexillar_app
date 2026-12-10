@@ -10,7 +10,7 @@ const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 const SESSION_RENEWAL_WINDOW_SECONDS = 60 * 60 * 24 * 7;
 const encoder = new TextEncoder();
 const publicPages = new Set(['/', '/login', '/demo', '/about', '/privacy', '/terms']);
-const workspacePages = ['/hq', '/rexillar', '/team', '/personal', '/account'];
+const workspacePages = ['/hq', '/rexillar', '/team', '/personal', '/account', '/explore'];
 const workspaceApis = ['/api/hq', '/api/rexillar', '/api/personal', '/api/tasks'];
 const publicAuthApis = new Set(['/api/auth/github/start', '/api/auth/github/callback', '/api/auth/login', '/api/auth/logout', '/api/auth/me']);
 const isWithin = (pathname, route) => pathname === route || pathname.startsWith(route + '/');
@@ -62,8 +62,6 @@ export async function middleware(request) {
   const session = await getValidSession(authCookie?.value);
   if (!session) {
     if (isApi) return NextResponse.json({ success: false, error: 'Authentication required' }, { status: 401 });
-    const publicViews = { '/hq/architecture': 'architecture', '/hq/git': 'git', '/hq/docs': 'docs', '/hq/knowledge': 'docs', '/hq/impact': 'pulls', '/hq/triage': 'issues', '/hq/release': 'releases', '/hq/delivery': 'releases' };
-    if (publicViews[pathname]) return NextResponse.redirect(new URL('/explore/' + publicViews[pathname], request.url));
     const loginUrl = new URL('/login', request.url);
     return NextResponse.redirect(loginUrl);
   }
